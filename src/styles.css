@@ -1,0 +1,112 @@
+/* Ergänzungen zu Tailwind – alles Übrige steckt in den Utility-Klassen */
+
+html { -webkit-tap-highlight-color: transparent; }
+body { font-feature-settings: 'cv11', 'ss01'; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Lade-Bildschirm vor dem ersten React-Render */
+.boot {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: .75rem;
+  font: 500 14px Geist, Inter, system-ui, sans-serif; color: #64748b;
+}
+.boot-dot {
+  width: 10px; height: 10px; border-radius: 999px; background: #10b981;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse { 0%, 100% { opacity: .3; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.2); } }
+
+/* Tachonadel – weiche Bewegung */
+.gauge-needle { transition: transform 900ms cubic-bezier(.22, 1.2, .36, 1); }
+.gauge-arc { transition: stroke-dashoffset 900ms cubic-bezier(.22, 1, .36, 1), stroke 400ms; }
+
+/* Sanftes Einblenden beim Marktwechsel */
+.fade-in { animation: fadeIn .45s ease both; }
+@keyframes fadeIn { from { opacity: .5; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Schieberegler */
+input[type='range'].slider {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px;
+  background: linear-gradient(90deg, #f43f5e 0%, #f59e0b 50%, #10b981 100%);
+  outline: none; cursor: pointer;
+}
+input[type='range'].slider.slider-inv { background: linear-gradient(90deg, #10b981 0%, #f59e0b 50%, #f43f5e 100%); }
+input[type='range'].slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 999px;
+  background: #fff; border: 3px solid #0f172a; box-shadow: 0 1px 6px rgba(0,0,0,.35); transition: transform .15s;
+}
+input[type='range'].slider::-webkit-slider-thumb:hover { transform: scale(1.15); }
+input[type='range'].slider::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 999px; background: #fff; border: 3px solid #0f172a;
+}
+input[type='range'].slider:focus-visible { box-shadow: 0 0 0 3px rgba(16,185,129,.45); }
+
+/* Laufband */
+.ticker { animation: ticker 60s linear infinite; }
+.ticker:hover { animation-play-state: paused; }
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gauge-needle, .gauge-arc, .fade-in, .ticker { transition: none !important; animation: none !important; }
+}
+
+/* ===================== Modernes Design-System ===================== */
+body { font-family: Geist, Inter, system-ui, sans-serif; letter-spacing: -0.006em; }
+
+/* Glas-Karten */
+.glass {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+}
+.dark .glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px -15px rgba(0, 0, 0, 0.6);
+}
+.glass-hover { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+.glass-hover:hover { transform: translateY(-2px); border-color: rgba(99, 102, 241, 0.35); box-shadow: 0 16px 40px -18px rgba(99, 102, 241, 0.35); }
+
+/* Verlaufstext */
+.gradient-text {
+  background: linear-gradient(100deg, #10b981 0%, #06b6d4 45%, #6366f1 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Hintergrund-Leuchten + feines Raster */
+.bg-mesh { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.bg-mesh::before {
+  content: ''; position: absolute; inset: -20%;
+  background:
+    radial-gradient(40% 35% at 15% 10%, rgba(16, 185, 129, 0.12), transparent 70%),
+    radial-gradient(35% 30% at 85% 5%, rgba(99, 102, 241, 0.14), transparent 70%),
+    radial-gradient(40% 35% at 70% 90%, rgba(6, 182, 212, 0.08), transparent 70%);
+  animation: drift 24s ease-in-out infinite alternate;
+}
+.bg-mesh::after {
+  content: ''; position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(100, 116, 139, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(100, 116, 139, 0.07) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 30%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 30%, transparent 80%);
+}
+@keyframes drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(2%, 3%, 0) scale(1.05); } }
+
+/* Tastatur-Hinweise */
+.kbd {
+  display: inline-block; min-width: 1.4em; padding: 0.05rem 0.35rem; border-radius: 0.375rem;
+  border: 1px solid rgba(100, 116, 139, 0.3); background: rgba(100, 116, 139, 0.08);
+  font: 600 10px 'Geist Mono', monospace; text-align: center; color: inherit;
+}
+
+/* Such-Dialog */
+.pop-in { animation: popIn .22s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes popIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+
+::selection { background: rgba(99, 102, 241, 0.3); }
+input[type='number']::-webkit-inner-spin-button, input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+@media (prefers-reduced-motion: reduce) { .bg-mesh::before, .pop-in, .glass-hover { animation: none !important; transition: none !important; } }

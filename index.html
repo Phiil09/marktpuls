@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MarktPuls – Aktien, ETFs & Krypto analysieren</title>
+  <meta name="description" content="Markt-Sentiment-Barometer für Aktien, Krypto, ETFs & Rohstoffe – mit Market-Mover-News und Was-wäre-wenn-Simulator." />
+  <meta name="theme-color" content="#05070d" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
+
+  <!-- Schrift -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Geist+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS (Play CDN – kein Build-Schritt nötig) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Geist', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"Geist Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+    // Theme sofort setzen (verhindert Aufblitzen)
+    try {
+      const t = localStorage.getItem('marktpuls-theme');
+      if (t === 'light') document.documentElement.classList.remove('dark');
+    } catch (e) {}
+  </script>
+
+  <!-- React, htm & lucide-react als ES-Module (Import-Map) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.3.1",
+        "react-dom/client": "https://esm.sh/react-dom@18.3.1/client?external=react",
+        "htm": "https://esm.sh/htm@3.1.1",
+        "lucide-react": "https://esm.sh/lucide-react@0.460.0?external=react"
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="src/styles.css" />
+</head>
+<body class="min-h-screen bg-[#f6f7fb] text-slate-900 antialiased dark:bg-[#05070d] dark:text-slate-100">
+  <div id="root">
+    <div class="boot">
+      <div class="boot-dot"></div>
+      <span>MarktPuls lädt …</span>
+    </div>
+  </div>
+  <noscript>Bitte JavaScript aktivieren, um MarktPuls zu nutzen.</noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
