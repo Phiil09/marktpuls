@@ -113,8 +113,8 @@ export function WealthCalculator() {
               <${Field} label="Kosten p. a." suffix="%" value=${s.fee} onChange=${(v) => set({ fee: v })} step="0.1" id="calc-fee" max=${5} />
               <${Field} label="Sparrate steigt p. a." suffix="%" value=${s.raise} onChange=${(v) => set({ raise: v })} step="1" id="calc-raise" max=${20} />
             </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked=${s.inflation} onChange=${(e) => set({ inflation: e.target.checked })} className="h-4 w-4 accent-indigo-500" />
+            <label className="tap flex items-center gap-2 text-sm">
+              <input type="checkbox" checked=${s.inflation} onChange=${(e) => set({ inflation: e.target.checked })} className="accent-indigo-500" />
               Inflation abziehen (Kaufkraft von heute)
             </label>
             ${s.inflation && html`<${Field} label="Inflation p. a." suffix="%" value=${s.infl} onChange=${(v) => set({ infl: v })} step="0.5" id="calc-infl" max=${15} />`}

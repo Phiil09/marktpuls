@@ -1,5 +1,5 @@
 // Service Worker: Network-first, Fallback auf Cache → App startet auch offline (mit den zuletzt geladenen Kursen).
-const CACHE = 'marktpuls-v8';
+const CACHE = 'marktpuls-v9';
 const NEVER_CACHE = ['api.coingecko.com', 'api.alternative.me', 'api.binance.com', 'api.exchange.coinbase.com', 'api.twelvedata.com'];
 
 self.addEventListener('install', () => self.skipWaiting());

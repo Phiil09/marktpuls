@@ -46,7 +46,7 @@ export function Home({ scores, onSearch }) {
         </button>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           ${chipAssets.map((a) => withLive(a, ticks)).map((a) => html`
-            <a key=${a.id} href=${assetHref(a)} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/60 py-1 pl-1 pr-3 text-xs font-medium hover:border-indigo-400 dark:border-white/10 dark:bg-white/5">
+            <a key=${a.id} href=${assetHref(a)} className="tap inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/60 py-1 pl-1 pr-3 text-xs font-medium hover:border-indigo-400 dark:border-white/10 dark:bg-white/5">
               <${AssetAvatar} asset=${a} size=${20} /> ${a.name} <${Change} value=${a.stats.change1d} decimals=${1} />
             </a>`)}
         </div>
@@ -111,7 +111,7 @@ function Heading({ title, sub, link }) {
         <h2 className="text-xl font-bold tracking-tight">${title}</h2>
         ${sub && html`<p className="text-sm text-slate-500 dark:text-slate-400">${sub}</p>`}
       </div>
-      ${link && html`<a href=${link} className="shrink-0 text-sm font-semibold text-indigo-500 hover:text-indigo-400">Alle →</a>`}
+      ${link && html`<a href=${link} className="tap shrink-0 text-sm font-semibold text-indigo-500 hover:text-indigo-400">Alle →</a>`}
     </div>
   `;
 }

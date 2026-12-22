@@ -2,7 +2,7 @@
 //  Asset-Datenbank für Suche, Screener & Detailansicht
 // ---------------------------------------------------------------------
 //  Basis: snapshot.js (echte 12-Monats-Kurse, erzeugt von scripts/update_data.py)
-//  Live:  Krypto-Kurse über CoinGecko – inkl. Suche über ALLE Coins.
+//  Live:  Krypto-Kurse über CoinGecko – inkl. Suche über alle Coins mit nennenswertem Handel.
 // =====================================================================
 import { SNAPSHOT } from './snapshot.js';
 import { computeStats, computeSignal } from '../lib/analysis.js';
@@ -86,7 +86,11 @@ export function similarAssets(asset, n = 4) {
 // ---------------------------------------------------------------------
 const liveCache = new Map();
 
-/** Sucht in ALLEN Kryptowährungen auf CoinGecko */
+// Nachgebaute Aktien/ETFs als Token gehören nicht in die Krypto-Liste
+const TOKEN_STOCK = /tokeni[sz]ed|ondo|xstock|robinhood token|\(reality\)|\betf\b|\bstock\b|\bshares\b|synthetic|wrapped/i;
+const MIN_VOLUME = 1e6; // Dollar Handel pro Tag; darunter ist ein Kurs leicht zu manipulieren
+
+/** Sucht Kryptowährungen auf CoinGecko. Außerhalb der Top 100 nur Coins mit echtem Handel. */
 export async function searchCryptoLive(query, signal) {
   const q = query.trim();
   if (q.length < 2) return [];
@@ -94,9 +98,22 @@ export async function searchCryptoLive(query, signal) {
   if (res.status === 429) throw new Error('Live-Suche kurz ausgelastet – gleich nochmal versuchen.');
   if (!res.ok) throw new Error('CoinGecko-Suche nicht erreichbar');
   const { coins } = await res.json();
-  return coins.filter((c) => c.market_cap_rank && c.market_cap_rank <= 1500 && !/tokeni[sz]ed|ondo|xstock|\(reality\)|\betf\b|\bstock\b|synthetic|wrapped/i.test(c.name)).slice(0, 8).map((c) => ({
+  let hits = coins.filter((c) => c.market_cap_rank && c.market_cap_rank <= 1500 && !TOKEN_STOCK.test(c.name)).slice(0, 12);
+  const small = hits.filter((c) => c.market_cap_rank > 100).map((c) => c.id);
+  let partial = false;
+  if (small.length) {
+    // Ohne Antwort (z. B. Abruf-Limit) lieber weglassen als ungeprüft zeigen
+    const traded = await fetch(`${API_CONFIG.coingecko}/coins/markets?vs_currency=usd&ids=${small.join(',')}`, { signal })
+      .then((r) => { if (!r.ok) throw new Error('limit'); return r.json(); })
+      .catch((e) => { if (e.name === 'AbortError') throw e; partial = true; return []; });
+    const ok = new Set(traded.filter((m) => m.total_volume >= MIN_VOLUME).map((m) => m.id));
+    hits = hits.filter((c) => c.market_cap_rank <= 100 || ok.has(c.id));
+    if (partial && !hits.length) throw new Error('Live-Suche kurz ausgelastet – gleich nochmal versuchen.');
+  }
+  const out = hits.slice(0, 8).map((c) => ({
     id: c.id, symbol: c.symbol, name: c.name, rank: c.market_cap_rank, thumb: c.thumb, type: 'crypto', live: true,
   }));
+  return Object.assign(out, { partial }); // partial: nicht zwischenspeichern
 }
 
 /** Lädt Kurshistorie + Metadaten eines beliebigen Coins und baut ein vollständiges Asset */

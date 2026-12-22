@@ -35,7 +35,7 @@ export function SearchPalette({ open, onClose }) {
     return searchAssets(q, type).slice(0, 12);
   }, [q, type]);
 
-  // Live-Suche in allen Kryptowährungen (CoinGecko), entprellt
+  // Live-Suche in Kryptowährungen (CoinGecko), entprellt
   useEffect(() => {
     if (!open || q.trim().length < 2 || !(type === 'all' || type === 'crypto')) { setLive({ items: [], loading: false, error: null }); return; }
     const ctrl = new AbortController();
@@ -45,7 +45,7 @@ export function SearchPalette({ open, onClose }) {
     setLive((l) => ({ ...l, loading: true }));
     const t = setTimeout(() => {
       searchCryptoLive(q, ctrl.signal)
-        .then((items) => { liveCache.set(ck, items); return items; })
+        .then((items) => { if (!items.partial) liveCache.set(ck, items); return items; })
         .then((items) => setLive({ items: items.filter((c) => !getAsset(c.id) && !getAssets().some((a) => a.cg === c.id)).slice(0, 5), loading: false, error: null }))
         .catch((e) => e.name !== 'AbortError' && setLive({ items: [], loading: false, error: e.message || 'Live-Suche nicht erreichbar' }));
     }, 350);
@@ -156,10 +156,10 @@ export function SearchPalette({ open, onClose }) {
                 </button>`;
             })}`}
 
-          ${q.trim() && !results.length && !live.loading && !world.loading && html`
+          ${q.trim() && !results.length && !live.loading && !world.loading && !live.error && !world.error && html`
             <div className="px-4 py-12 text-center text-sm text-slate-500">
               Keine Treffer für „${q}“.<br />
-              <span className="text-xs text-slate-400">Gesucht wird in der eigenen Datenbank, in allen Kryptos und in allen Aktien & ETFs weltweit.</span>
+              <span className="text-xs text-slate-400">Gesucht wird in der eigenen Datenbank, in Kryptos mit nennenswertem Handel und in Aktien & ETFs weltweit.</span>
             </div>`}
           ${world.error && html`<div className="px-3 py-2 text-xs text-amber-500">${world.error}</div>`}
           ${live.error && html`<div className="px-3 py-2 text-xs text-amber-500">${live.error}</div>`}

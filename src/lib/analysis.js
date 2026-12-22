@@ -160,7 +160,7 @@ const CON = {
 };
 const ADVICE = {
   buy: 'Am besten regelmäßig per Sparplan und liegen lassen. Nur Geld nehmen, das du so lange nicht brauchst.',
-  hold: 'Wenn überhaupt, dann als kleiner Teil neben einer breiten Basis. Faustregel vieler Ratgeber: höchstens 5–10 % des Depots.',
+  hold: 'Wenn überhaupt, dann als kleiner Teil neben einer breiten Basis.',
   avoid: 'Für diese Haltedauer passt es nicht. Bei breit gestreuten Anlagen steigen die Chancen mit der Zeit.',
 };
 
@@ -177,7 +177,7 @@ export function explain(asset, st, sig, years) {
   else why = `${pc(s.p)} % Chance auf ein Plus: Die Schwankung ist zu hoch.`;
   const longerWorse = s.p != null && sig.by[15].p <= sig.by[1].p;
   if (longerWorse) cons.unshift('Längeres Warten hilft hier laut Modell nicht: Die starken Schwankungen zehren die Rendite auf.');
-  return { why, pros, cons, advice: k.never ? 'Als Geldanlage nicht geeignet. Wenn doch, dann nur mit Geld, das du komplett verlieren kannst.' : longerWorse && HORIZONS.every((h) => sig.by[h].verdict === 'avoid') ? 'Laut Modell passt es für keine Haltedauer. Breite Streuung hilft mehr als langes Warten.' : ADVICE[s.verdict] };
+  return { why, pros, cons, advice: k.never ? 'Als Geldanlage nicht geeignet. Wenn doch, dann nur mit Geld, das du komplett verlieren kannst.' : longerWorse && HORIZONS.every((h) => sig.by[h].verdict === 'avoid') ? 'Laut Modell passt es für keine Haltedauer. Breite Streuung hilft mehr als langes Warten.' : ADVICE[s.verdict] + (s.verdict === 'hold' && sig.kind === 'stock' ? ' Verbreitete Faustregel: höchstens 5 bis 10 % des Depots in eine einzelne Aktie.' : '') };
 }
 
 export const VERDICTS = {

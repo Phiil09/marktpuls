@@ -59,7 +59,7 @@ function AssetView({ asset: base }) {
 
   return html`
     <div className="fade-in space-y-6">
-      <a href="#/entdecken" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900 dark:hover:text-white">
+      <a href="#/entdecken" className="tap inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900 dark:hover:text-white">
         <${Icon} name="ChevronDown" size=${15} className="rotate-90" /> Alle Assets
       </a>
 
@@ -340,7 +340,7 @@ function GlobalUnavailable({ meta, code, message }) {
   const listings = (meta.alternatives ?? []).filter((l) => l.id !== meta.id && l.us);
   return html`
     <div className="fade-in mx-auto max-w-2xl space-y-4">
-      <a href="#/entdecken" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900 dark:hover:text-white">← Alle Assets</a>
+      <a href="#/entdecken" className="tap inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900 dark:hover:text-white">← Alle Assets</a>
       <div className="glass rounded-2xl p-6">
         <div className="flex items-center gap-3">
           <${AssetAvatar} asset=${meta} size=${48} />

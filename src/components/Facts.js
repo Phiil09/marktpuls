@@ -12,7 +12,7 @@ export function Facts({ marketId }) {
           <li key=${title} className="py-4">
             <h3 className="font-semibold">${title}</h3>
             <p className="mt-1 max-w-3xl text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">${text}</p>
-            <a href=${SOURCES[src][1]} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm text-indigo-600 hover:underline dark:text-indigo-400">${SOURCES[src][0]}</a>
+            <a href=${SOURCES[src][1]} target="_blank" rel="noopener noreferrer" className="tap mt-1 inline-block text-sm text-indigo-600 hover:underline dark:text-indigo-400">${SOURCES[src][0]}</a>
           </li>`)}
       </ul>
     </section>`;

@@ -23,6 +23,12 @@ export function App() {
     window.addEventListener('marktpuls:settings', on);
     return () => window.removeEventListener('marktpuls:settings', on);
   }, []);
+  // Seitenwechsel (auch „Zurück“ im Browser) schließt offene Fenster
+  useEffect(() => {
+    const on = () => { setSearchOpen(false); setSettingsOpen(false); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
   const route = useRoute();
 
   const scores = useMemo(() => Object.fromEntries(MARKET_ORDER.map((id) => [id, getMarket(id).score])), []);
@@ -72,7 +78,7 @@ export function App() {
       <footer className="relative border-t border-slate-200/70 md:block dark:border-white/[0.06]">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-6 pb-28 pt-6 text-xs md:pb-6 text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <p><b className="text-slate-700 dark:text-slate-300">MarktPuls</b> · Modellrechnung, keine Garantie und keine persönliche Anlageberatung.</p>
-          <p><a href="#/methodik" className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Methodik, Test und Quellen</a> · Kurse: Twelve Data, Binance, CoinGecko</p>
+          <p><a href="#/methodik" className="tap font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Methodik, Test und Quellen</a> · Kurse: Twelve Data, Binance, CoinGecko</p>
         </div>
       </footer>
 
