@@ -306,6 +306,7 @@ def main():
     """Aufruf: update_data.py [alles|yahoo|eu|krypto] – Teilbereiche werden mit der bestehenden Datei zusammengeführt."""
     part = (sys.argv[1] if len(sys.argv) > 1 else 'alles').lower()
     assets = {a['id']: a for a in load_existing()}
+    loaded = 0
     for name, fn, types in [('yahoo', yahoo, {'stock', 'etf', 'commodity'}), ('eu', lambda: yahoo(only_eu=True), set()), ('krypto', coingecko, {'crypto'})]:
         if part != name and not (part == 'alles' and name != 'eu'):
             continue
@@ -314,12 +315,15 @@ def main():
             fresh = fn()
         except RateLimited as e:
             print(f'  ⚠️ {e} Bestehende {name}-Daten bleiben erhalten.'); continue
+        loaded += len(fresh)
         for a in fresh:
             old = assets.get(a['id'], {})
             for k in ('pe', 'fpe', 'mcap', 'div', 'analyst', 'eps', 'rank', 'ath', 'td'):
                 if a.get(k) is None and old.get(k) is not None:
                     a[k] = old[k]
             assets[a['id']] = a
+    if not loaded:
+        sys.exit('Keine neuen Kurse geladen – Datei bleibt unverändert.')
     if not assets:
         sys.exit('Keine Daten geladen – Abbruch.')
     order = {t: i for i, t in enumerate(['stock', 'etf', 'commodity', 'crypto'])}

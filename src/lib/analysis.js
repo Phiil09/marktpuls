@@ -1,18 +1,11 @@
 // =====================================================================
-//  Analyse-Engine: Statistik + MarktPuls-Signal für einzelne Assets
-// ---------------------------------------------------------------------
-//  Alles wird aus dem Kursverlauf (und – falls vorhanden – Kennzahlen wie
-//  KGV oder Analysten-Rating) berechnet. Transparente Regeln, kein Orakel:
-//  Jeder Faktor liefert 0–100 Punkte, gewichtet ergibt sich das Signal.
-//  ⚠️ Das Signal ist eine regelbasierte Einschätzung, keine Anlageberatung.
+//  Analyse: Statistik aus dem Kursverlauf + Einschätzung je Haltedauer
 // =====================================================================
+import { KINDS, HORIZONS, kindOf, forecast, verdictFor, drawdowns } from './forecast.js';
 
 const DAY = 86400000;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mean = (a) => a.reduce((s, x) => s + x, 0) / (a.length || 1);
 const std = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
-/** lineare Abbildung x∈[a,b] → [0,100] (mit Kappung) */
-const lerp = (x, a, b) => clamp(((x - a) / (b - a)) * 100, 0, 100);
 
 /** Wert am (oder vor dem) Datum */
 function valueAt(series, date) {
@@ -124,137 +117,78 @@ export function computeStats(asset) {
 export const RISK_LABELS = ['', 'Sehr gering', 'Gering', 'Mittel', 'Erhöht', 'Hoch', 'Sehr hoch'];
 
 // ---------------------------------------------------------------------
-//  MarktPuls-Signal
+//  MarktPuls-Einschätzung (Modell: lib/forecast.js)
 // ---------------------------------------------------------------------
-const fmt = (n, d = 1) => (n > 0 ? '+' : '') + n.toFixed(d).replace('.', ',');
+const pc = (x, d = 0) => (x * 100).toFixed(d).replace('.', ',');
 
-/**
- * @param asset  Asset mit .type, .pe, .fpe, .analyst …
- * @param st     Ergebnis von computeStats
- * @param marketScore  Sentiment-Score (1–10) des zugehörigen Marktes
- */
-export function computeSignal(asset, st, marketScore = 5.5) {
-  const f = [];
-
-  // 1) Trend
-  let trend = 50;
-  trend += st.aboveSma200 ? 18 : -18;
-  trend += st.aboveSma50 ? 12 : -12;
-  trend += st.goldenCross ? 10 : -10;
-  trend = clamp(trend, 0, 100);
-  f.push({
-    id: 'trend', label: 'Trend', icon: 'TrendingUp', weight: 0.25, score: trend,
-    text: st.aboveSma200 && st.aboveSma50
-      ? 'Kurs liegt über 50- und 200-Tage-Linie – intakter Aufwärtstrend.'
-      : !st.aboveSma200 && !st.aboveSma50
-        ? 'Kurs liegt unter 50- und 200-Tage-Linie – Abwärtstrend.'
-        : st.aboveSma200 ? 'Langfristig aufwärts, kurzfristig schwächer (unter 50-Tage-Linie).'
-          : 'Kurzfristige Erholung, langfristiger Trend aber noch negativ.',
-  });
-
-  // 2) Momentum
-  const momRaw = st.r3m * 0.4 + st.r6m * 0.35 + st.r1m * 0.25;
-  const momScale = asset.type === 'crypto' ? 40 : 18;
-  const mom = clamp(50 + (momRaw / momScale) * 50, 0, 100);
-  f.push({
-    id: 'momentum', label: 'Momentum', icon: 'Zap', weight: 0.2, score: mom,
-    text: `1 M ${fmt(st.r1m)} %, 3 M ${fmt(st.r3m)} %, 6 M ${fmt(st.r6m)} %. ` +
-      (mom >= 60 ? (st.r1m < 0 ? 'Mittelfristig stark, zuletzt aber Gewinnmitnahmen.' : 'Käufer haben klar die Oberhand.')
-        : mom <= 40 && st.r1m > 0 ? 'Langfristig schwach, im letzten Monat erste Erholung.' : mom <= 40 ? 'Verkäufer dominieren seit Monaten.' : 'Kein eindeutiger Schwung.'),
-  });
-
-  // 3) Einstiegszeitpunkt (RSI)
-  const r = st.rsi;
-  const entry = r < 25 ? 80 : r < 35 ? 72 : r < 45 ? 62 : r < 60 ? 55 : r < 70 ? 42 : r < 80 ? 28 : 15;
-  f.push({
-    id: 'entry', label: 'Einstiegszeitpunkt', icon: 'Gauge', weight: 0.15, score: entry,
-    text: `RSI(14) = ${r.toFixed(0)}. ` + (r < 30 ? 'Überverkauft – oft Gegenbewegungen, aber auch „fallendes Messer“ möglich.'
-      : r > 70 ? 'Überkauft – kurzfristige Rücksetzer wahrscheinlich, Einstieg eher teuer.'
-        : 'Neutraler Bereich – weder überhitzt noch ausgebombt.'),
-  });
-
-  // 4) Risiko
-  const volScore = asset.type === 'crypto' ? lerp(st.vol, 110, 35) : lerp(st.vol, 55, 12);
-  const ddScore = lerp(st.maxDrawdown, asset.type === 'crypto' ? -75 : -45, -8);
-  const risk = volScore * 0.6 + ddScore * 0.4;
-  f.push({
-    id: 'risk', label: 'Risiko', icon: 'ShieldAlert', weight: 0.15, score: risk,
-    text: `Volatilität ${st.vol.toFixed(0)} % p. a., max. Rückgang ${st.maxDrawdown.toFixed(0)} % in 12 Monaten. ` +
-      (risk >= 60 ? 'Für die Anlageklasse eher ruhig.' : risk <= 35 ? 'Starke Schwankungen – nur mit Risikopuffer.' : 'Durchschnittliches Risiko.'),
-  });
-
-  // 5) Bewertung bzw. Preisniveau
-  if (asset.type === 'stock' && (asset.fpe || asset.pe)) {
-    const pe = asset.fpe || asset.pe;
-    const val = pe <= 0 ? 25 : lerp(pe, 45, 10);
-    f.push({
-      id: 'valuation', label: 'Bewertung', icon: 'Scale', weight: 0.15, score: val,
-      text: `${asset.fpe ? 'Erwartetes KGV' : 'KGV'} ${pe.toFixed(1).replace('.', ',')}. ` +
-        (pe <= 0 ? 'Keine Gewinne – Bewertung beruht auf Zukunftshoffnung.'
-          : pe < 15 ? 'Günstig bewertet.' : pe < 25 ? 'Fair bewertet.' : pe < 40 ? 'Ambitioniert bewertet – viel Wachstum eingepreist.'
-            : 'Sehr hoch bewertet – wenig Spielraum für Enttäuschungen.'),
-    });
-  } else {
-    // Abstand zum 12-Monats-Hoch: Rücksetzer = günstigeres Niveau, aber nur in Maßen positiv
-    const dist = -st.fromHigh; // 0 = am Hoch
-    const lvl = dist < 3 ? 45 : dist < 15 ? 65 : dist < 35 ? 60 : 40;
-    f.push({
-      id: 'valuation', label: 'Preisniveau', icon: 'Scale', weight: 0.15, score: lvl,
-      text: `${st.fromHigh.toFixed(0)} % unter dem 12-Monats-Hoch. ` +
-        (dist < 3 ? 'Notiert nahe Rekordniveau – Einstieg nach Rücksetzern oft günstiger.'
-          : dist < 15 ? 'Moderater Rücksetzer – attraktives Einstiegsniveau, wenn der Trend hält.'
-            : dist < 35 ? 'Deutlich korrigiert – Chance, aber der Trend muss erst drehen.'
-              : 'Stark eingebrochen – kann günstig sein, aber ein struktureller Schaden ist möglich.'),
-    });
+/** Einschätzung für jede Haltedauer: { kind, by: { 1: {...}, 3: {...}, … } } */
+export function computeSignal(asset, st) {
+  const kind = kindOf(asset);
+  const by = {};
+  for (const h of HORIZONS) {
+    const f = forecast(kind, st.vol / 100, h);
+    by[h] = { ...f, score: f.p == null ? null : Math.round(f.p * 100), verdict: verdictFor(kind, f.p, h) };
   }
-
-  // 6) Analysten bzw. Marktstimmung
-  if (asset.analyst) {
-    const a = lerp(asset.analyst, 4, 1.3);
-    f.push({
-      id: 'analysts', label: 'Analysten', icon: 'Building2', weight: 0.1, score: a,
-      text: `Konsens ${asset.analyst.toFixed(1).replace('.', ',')} auf einer Skala von 1 (Strong Buy) bis 5 (Sell). ` +
-        (asset.analyst <= 2 ? 'Die Mehrheit der Analysten empfiehlt Kaufen.' : asset.analyst <= 2.8 ? 'Überwiegend Halten bis Kaufen.' : 'Analysten sind skeptisch.'),
-    });
-  } else {
-    const ms = clamp(marketScore * 10, 0, 100);
-    f.push({
-      id: 'sentiment', label: 'Marktstimmung', icon: 'Activity', weight: 0.1, score: ms,
-      text: `Sentiment-Barometer des Marktes: ${marketScore.toFixed(1).replace('.', ',')}/10. ` +
-        (marketScore < 4 ? 'Angst dominiert – Rückenwind fehlt (Contrarians sehen hier Chancen).' : marketScore >= 7 ? 'Rückenwind durch gute Marktstimmung.' : 'Neutrales Umfeld.'),
-    });
-  }
-
-  const total = f.reduce((s, x) => s + x.score * x.weight, 0) / f.reduce((s, x) => s + x.weight, 0);
-  const score = Math.round(total);
-  const verdict = score >= 63 ? 'buy' : score >= 48 ? 'hold' : 'avoid';
-
-  const pros = f.filter((x) => x.score >= 60).sort((a, b) => b.score - a.score).map((x) => x.text);
-  const cons = f.filter((x) => x.score < 42).sort((a, b) => a.score - b.score).map((x) => x.text);
-
-  return { score, verdict, factors: f, pros, cons, horizon: horizonHint(asset, st) };
+  return { kind, by, dd: drawdowns(by[10].sigma) };
 }
 
-function horizonHint(asset, st) {
-  if (asset.type === 'etf' && /Welt|Dividenden|USA|Deutschland|EM/.test(asset.sector) && st.vol < 25)
-    return 'Breit gestreut – typisch als langfristiger Sparplan-Baustein (10+ Jahre).';
-  if (asset.type === 'crypto' || st.vol > 60) return 'Hochspekulativ – nur als kleine Beimischung, Totalverlust möglich.';
-  if (asset.type === 'commodity') return 'Rohstoffe dienen eher der Absicherung/Beimischung, nicht als Kerninvestment.';
-  if (st.vol > 35) return 'Schwankungsreich – Anlagehorizont von mindestens 5 Jahren sinnvoll.';
-  return 'Einzelwert – Klumpenrisiko vermeiden, nur als Teil eines breiten Depots.';
+const PRO = {
+  broad: ['Hunderte bis Tausende Firmen: Einzelne Pleiten fallen kaum ins Gewicht.', 'US-Aktien seit 1926: 96 % aller 10-Jahres-Zeiträume endeten im Plus.'],
+  bond: ['Schwankt deutlich weniger als Aktien.', 'Regelmäßige Zinsen, gut als ruhiger Gegenpol.'],
+  bondlong: ['Regelmäßige Zinsen von einem sicheren Schuldner.'],
+  sector: ['Mehr Streuung als eine einzelne Aktie.'],
+  stock: ['Einzelne Gewinner können den Markt weit schlagen.'],
+  gold: ['Läuft oft unabhängig von Aktien und kann ein Depot beruhigen.', 'Seit 1900 im Schnitt 1,3 % pro Jahr über der Inflation.'],
+  silver: ['Kann in Boomphasen stärker steigen als Gold.'],
+  oil: ['Kann bei Energiekrisen steigen, wenn vieles andere fällt.'],
+  crypto: ['Bitcoin ist seit 2010 extrem gestiegen.', 'Kein festes Verhältnis zu Aktien.'],
+  altcoin: ['Hohe Gewinne sind möglich.'],
+  leveraged: ['Verstärkt Gewinne an einzelnen Tagen.'],
+};
+const CON = {
+  broad: ['Fällt in Krisen trotzdem kräftig: Der US-Markt verlor schon über 50 %.', 'Keine Garantie: Japans Nikkei brauchte rund 34 Jahre bis zu seinem alten Hoch.'],
+  bond: ['Die Inflation kann den Gewinn auffressen.', 'Steigende Zinsen drücken den Kurs.'],
+  bondlong: ['Reagiert stark auf Zinsen und kann schwanken wie Aktien.'],
+  sector: ['Klumpenrisiko: Alles hängt an einem Land, einer Branche oder einem Trend.', 'Themen sind oft schon teuer, wenn es den ETF dazu gibt.'],
+  stock: ['58 % aller US-Aktien brachten über ihre Lebenszeit weniger als sichere Staatspapiere.', 'Ein Totalverlust ist möglich.'],
+  gold: ['Zahlt keine Zinsen und keine Dividende.', 'Unzuverlässiger Inflationsschutz: In 13 von 28 Jahren mit hoher Inflation fiel Gold.'],
+  silver: ['Schwankt viel stärker als Gold und hängt an der Industrie.', 'Kein verlässlicher sicherer Hafen.'],
+  oil: ['Öl-ETFs verlieren oft Geld beim Wechsel der Terminkontrakte.', 'Kein laufender Ertrag.'],
+  crypto: ['Fiel seit 2013 mehrfach um mehr als 75 %.', 'Rund drei Viertel der App-Nutzer haben mit Bitcoin vermutlich Geld verloren (BIZ, bis 2022).', 'Kein Gewinn und kein Zins, an dem sich ein fairer Preis messen lässt.'],
+  altcoin: ['Viele Coins verschwinden wieder, ein Totalverlust ist realistisch.', 'Noch riskanter als Bitcoin.'],
+  leveraged: ['Verliert durch das tägliche Zurücksetzen auch in Seitwärtsphasen.', 'Nur für Profis und wenige Tage gedacht.'],
+};
+const ADVICE = {
+  buy: 'Am besten regelmäßig per Sparplan und liegen lassen. Nur Geld nehmen, das du so lange nicht brauchst.',
+  hold: 'Wenn überhaupt, dann als kleiner Teil neben einer breiten Basis. Faustregel vieler Ratgeber: höchstens 5–10 % des Depots.',
+  avoid: 'Für diese Haltedauer passt es nicht. Eine längere Zeit oder breitere Streuung verbessert die Chancen.',
+};
+
+/** Texte zur Einschätzung für eine Haltedauer */
+export function explain(asset, st, sig, years) {
+  const s = sig.by[years], k = KINDS[sig.kind];
+  const pros = [...PRO[sig.kind]], cons = [...CON[sig.kind]];
+  if (years < k.min) cons.unshift(`${years === 1 ? 'Ein Jahr ist' : years + ' Jahre sind'} zu kurz: Nach einem Rückgang fehlt die Zeit zur Erholung.`);
+  let why;
+  if (s.p == null) why = k.never ? 'Dafür gibt es keine belastbaren Langzeitdaten. Das Risiko ist sehr hoch.' : 'Die Geschichte ist zu kurz für eine seriöse Wahrscheinlichkeit. Deshalb nennt MarktPuls hier keine Zahl.';
+  else if (s.verdict === 'buy') why = `Breit gestreut und lange genug: Das Modell sieht ${pc(s.p)} % Chance auf ein Plus.`;
+  else if (years < k.min) why = 'Die Haltedauer ist zu kurz für diese Schwankungen.';
+  else if (s.verdict === 'hold') why = k.core ? `Die Zeit ist knapp: ${pc(s.p)} % Chance auf ein Plus reichen nicht für ein klares Ja.` : `${pc(s.p)} % Chance auf ein Plus, aber zu wenig gestreut für eine Basis.`;
+  else why = `Nur ${pc(s.p)} % Chance auf ein Plus: Die Schwankung ist zu hoch.`;
+  return { why, pros, cons, advice: k.never ? 'Als Geldanlage nicht geeignet. Wenn doch, dann nur mit Geld, das du komplett verlieren kannst.' : ADVICE[s.verdict] };
 }
 
 export const VERDICTS = {
   buy: {
-    answer: 'Ja', title: 'Kaufsignal', sub: 'Die Mehrheit der Faktoren spricht aktuell für einen Einstieg.',
-    text: 'text-emerald-500', bg: 'bg-emerald-500', soft: 'bg-emerald-500/10', border: 'border-emerald-500/30', hex: '#10b981', icon: 'TrendingUp',
+    answer: 'Ja', title: 'Als Basis geeignet',
+    text: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500', soft: 'bg-emerald-500/10', border: 'border-emerald-500/30', hex: '#10b981',
   },
   hold: {
-    answer: 'Abwarten', title: 'Halten / Beobachten', sub: 'Gemischte Signale – auf Bestätigung warten oder gestaffelt einsteigen.',
-    text: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500', soft: 'bg-amber-500/10', border: 'border-amber-500/30', hex: '#f59e0b', icon: 'Minus',
+    answer: 'Nur wenig', title: 'Höchstens als Beimischung',
+    text: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500', soft: 'bg-amber-500/10', border: 'border-amber-500/30', hex: '#f59e0b',
   },
   avoid: {
-    answer: 'Nein', title: 'Aktuell kein Kauf', sub: 'Trend, Risiko oder Bewertung sprechen derzeit gegen einen Einstieg.',
-    text: 'text-rose-500', bg: 'bg-rose-500', soft: 'bg-rose-500/10', border: 'border-rose-500/30', hex: '#f43f5e', icon: 'TrendingDown',
+    answer: 'Nein', title: 'Dafür nicht geeignet',
+    text: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-500', soft: 'bg-rose-500/10', border: 'border-rose-500/30', hex: '#f43f5e',
   },
 };

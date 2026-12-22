@@ -5,8 +5,6 @@
 //  Live:  Krypto-Kurse über CoinGecko – inkl. Suche über ALLE Coins.
 // =====================================================================
 import { SNAPSHOT } from './snapshot.js';
-import { marketData } from './marketData.js';
-import { computeScore } from '../lib/score.js';
 import { computeStats, computeSignal } from '../lib/analysis.js';
 import { API_CONFIG } from './api.js';
 import { getTdKey } from './live.js';
@@ -20,8 +18,6 @@ export const TYPE_META = {
   crypto: { label: 'Krypto', plural: 'Krypto', icon: 'Bitcoin', market: 'crypto', cls: 'text-orange-500 bg-orange-500/10' },
   commodity: { label: 'Rohstoff', plural: 'Rohstoffe', icon: 'Gem', market: 'etfs', cls: 'text-amber-500 bg-amber-500/10' },
 };
-
-const MARKET_SCORES = Object.fromEntries(Object.entries(marketData).map(([k, m]) => [k, computeScore(m.kpis)]));
 
 /** Kurse entpacken: t0 + Tagesabstände → [{ t, v }] */
 function decode(a) {
@@ -42,8 +38,8 @@ export function enrich(raw) {
     asset.series = [...asset.series.slice(0, -1), { ...asset.series.at(-1), v: asset.price }];
   }
   asset.stats = computeStats(asset);
-  asset.marketScore = MARKET_SCORES[TYPE_META[asset.type].market];
-  asset.signal = computeSignal(asset, asset.stats, asset.marketScore);
+  asset.asOf = asset.series.at(-1).t;
+  asset.signal = computeSignal(asset, asset.stats);
   asset.search = `${asset.name} ${asset.symbol} ${asset.sector} ${asset.region} ${asset.kw ?? ''}`.toLowerCase();
   return asset;
 }

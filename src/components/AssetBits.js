@@ -2,6 +2,7 @@
 import { html } from '../lib/html.js';
 import { VERDICTS } from '../lib/analysis.js';
 import { TYPE_META } from '../data/assets.js';
+import { useHorizon } from '../hooks/useHorizon.js';
 import { Icon } from './Icon.js';
 
 const PALETTE = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#84cc16'];
@@ -31,12 +32,15 @@ export function TypeBadge({ type }) {
 
 /** Kompaktes Kauf-Signal-Badge */
 export function SignalBadge({ signal, size = 'sm' }) {
-  const v = VERDICTS[signal.verdict];
+  const [years] = useHorizon();
+  const s = signal.by[years];
+  const v = VERDICTS[s.verdict];
   return html`
-    <span className=${'inline-flex items-center gap-1.5 rounded-full border font-semibold ' + v.soft + ' ' + v.border + ' ' + v.text +
+    <span title=${`Bei ${years} ${years === 1 ? 'Jahr' : 'Jahren'} Haltedauer${s.score == null ? '' : `: ${s.score} % Chance auf ein Plus`}`}
+      className=${'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-semibold ' + v.soft + ' ' + v.border + ' ' + v.text +
       (size === 'sm' ? ' px-2 py-0.5 text-[11px]' : ' px-3 py-1 text-xs')}>
       <span className=${'h-1.5 w-1.5 rounded-full ' + v.bg} />
-      ${v.answer}<span className="font-mono opacity-70">${signal.score}</span>
+      ${v.answer}${s.score != null && html`<span className="font-mono opacity-80">${s.score} %</span>`}
     </span>
   `;
 }

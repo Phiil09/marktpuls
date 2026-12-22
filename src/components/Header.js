@@ -12,7 +12,7 @@ export const NAV = [
 const SearchIcon = (size = 16, sw = 2) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth=${sw}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>`;
 
 /** Kopfzeile: Logo, Navigation, Suche, Live-Schalter, Theme */
-export function Header({ page, theme, onToggleTheme, live, onToggleLive, onSearch, onSettings }) {
+export function Header({ page, theme, onToggleTheme, onSearch, onSettings }) {
   const current = page === 'asset' ? 'entdecken' : page;
   return html`
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/70 backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#05070d]/70">
@@ -37,14 +37,6 @@ export function Header({ page, theme, onToggleTheme, live, onToggleLive, onSearc
             ${SearchIcon()}
             <span className="hidden lg:inline">Suchen …</span>
             <kbd className="kbd ml-auto hidden lg:inline-block">⌘K</kbd>
-          </button>
-          <button type="button" onClick=${onToggleLive} aria-pressed=${live}
-            title=${live ? 'Live-Daten aktiv (Krypto via CoinGecko & alternative.me)' : 'Live-Daten für das Markt-Barometer einschalten'}
-            className=${'hidden items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition sm:inline-flex ' +
-              (live ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
-                : 'border-slate-200 text-slate-500 hover:bg-slate-100 dark:border-white/10 dark:text-slate-400 dark:hover:bg-white/5')}>
-            <span className=${'h-2 w-2 rounded-full ' + (live ? 'animate-pulse bg-emerald-500' : 'bg-slate-400')} />
-            ${live ? 'Live' : 'Demo'}
           </button>
           <button type="button" onClick=${onSettings} aria-label="Einstellungen" title="Einstellungen (Live-Daten)"
             className="rounded-xl border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-100 dark:border-white/10 dark:text-slate-400 dark:hover:bg-white/5">

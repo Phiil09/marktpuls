@@ -27,8 +27,8 @@ export function Simulator({ market, baseScore }) {
 
   return html`
     <section>
-      <${SectionTitle} icon="SlidersHorizontal" title="Was-wäre-wenn-Simulator"
-        subtitle=${`Wie würde sich der ${market.label}-Score in einem anderen Szenario verändern?`}
+      <${SectionTitle} icon="SlidersHorizontal" title="Was wäre, wenn? Ein Gedankenspiel"
+        subtitle=${`In welche Richtung könnten Zinsen, Inflation und Co. den Markt ${market.label} drücken?`}
         right=${touched && html`
           <button type="button" onClick=${reset}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
@@ -58,7 +58,7 @@ export function Simulator({ market, baseScore }) {
           </div>
 
           <div className=${'flex flex-col items-center rounded-xl border p-4 transition-colors ' + tone.border + ' ' + tone.bg}>
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Simulierter Score</div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gedankenspiel</div>
             <div className="mt-2 w-full"><${SentimentGauge} score=${result.score} size="sm" ghostScore=${touched ? baseScore : null} /></div>
             <div className="mt-2 flex items-center gap-2 text-sm">
               <span className="text-slate-500 dark:text-slate-400">Aktuell ${baseScore.toFixed(1).replace('.', ',')}</span>
@@ -75,7 +75,7 @@ export function Simulator({ market, baseScore }) {
 
         <p className="mt-5 flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-500">
           <${Icon} name="Info" size=${13} className="mt-0.5 shrink-0" />
-          Vereinfachtes Modell: Jeder Treiber hat eine marktspezifische Sensitivität; starke Ausschläge wirken leicht überproportional. Keine Prognose und keine Anlageberatung.
+          Nur zum Ausprobieren: Wie stark jeder Regler wirkt, ist frei gewählt und nicht an Kursen getestet. Das Ergebnis fließt nirgends in die Einschätzung ein.
         </p>
       <//>
     </section>

@@ -28,8 +28,8 @@ export function scoreTone(score) {
 
 export const TONES = {
   bear: {
-    label: 'Sehr schlecht / Extreme Angst',
-    short: 'Angst',
+    label: 'Schwache Marktlage',
+    short: 'Schwach',
     hex: '#f43f5e',
     text: 'text-rose-600 dark:text-rose-400',
     bg: 'bg-rose-500/10',
@@ -38,8 +38,8 @@ export const TONES = {
     ring: 'ring-rose-500/30',
   },
   neutral: {
-    label: 'Neutral / Abwartend',
-    short: 'Neutral',
+    label: 'Gemischte Marktlage',
+    short: 'Gemischt',
     hex: '#f59e0b',
     text: 'text-amber-600 dark:text-amber-400',
     bg: 'bg-amber-500/10',
@@ -48,8 +48,8 @@ export const TONES = {
     ring: 'ring-amber-500/30',
   },
   bull: {
-    label: 'Sehr gut / Bullisch',
-    short: 'Bullisch',
+    label: 'Starke Marktlage',
+    short: 'Stark',
     hex: '#10b981',
     text: 'text-emerald-600 dark:text-emerald-400',
     bg: 'bg-emerald-500/10',
@@ -61,15 +61,7 @@ export const TONES = {
 
 /** Feinere Stimmungsbeschreibung je Score-Bereich */
 export function moodLabel(score) {
-  if (score < 2) return 'Kapitulation';
-  if (score < 3) return 'Extreme Angst';
-  if (score < 4) return 'Angst';
-  if (score < 5) return 'Vorsichtig';
-  if (score < 6) return 'Abwartend';
-  if (score < 7) return 'Leicht optimistisch';
-  if (score < 8) return 'Optimistisch';
-  if (score < 9) return 'Bullisch';
-  return 'Euphorie';
+  return score < 2.5 ? 'Sehr schwach' : score < 4 ? 'Schwach' : score < 7 ? 'Gemischt' : score < 8.5 ? 'Stark' : 'Sehr stark';
 }
 
 /**
@@ -93,30 +85,12 @@ export function simulateScore(baseScore, drivers, values) {
   return { score, delta: round1(score - baseScore), contributions };
 }
 
-/** „KI-Analyse“: regelbasierte Zusammenfassung aus den Kennzahlen (später durch LLM ersetzbar, s. api.js). */
+/** Zusammenfassung der Marktlage in Worten */
 export function buildSummary(market, score) {
-  const sorted = [...market.kpis].sort(
-    (a, b) => kpiContribution(b, market.kpis) - kpiContribution(a, market.kpis),
-  );
-  const best = sorted[0];
-  const worst = sorted[sorted.length - 1];
-  const tone = scoreTone(score);
-  const opener = {
-    bull: 'Der Markt zeigt klares Momentum',
-    neutral: 'Der Markt wirkt unentschlossen',
-    bear: 'Am Markt dominiert die Angst',
-  }[tone];
-
-  return (
-    `Aktueller Score: ${score.toFixed(1).replace('.', ',')}/10 – ${opener}. ` +
-    (kpiContribution(best, market.kpis) > 0
-      ? `Stärkster Rückenwind: ${best.label} (${best.valueText}). `
-      : `Selbst die stabilste Kennzahl – ${best.label} (${best.valueText}) – liefert kein positives Signal. `) +
-    (kpiContribution(worst, market.kpis) < 0
-      ? `Größte Bremse: ${worst.label} (${worst.valueText}). `
-      : `Keine Kennzahl bremst nennenswert. `) +
-    market.narrative
-  );
+  const by = [...market.kpis].sort((a, b) => b.subScore - a.subScore);
+  const best = by[0], worst = by.at(-1);
+  const opener = { bull: 'Der Markt steht gerade gut da.', neutral: 'Der Markt zeigt ein gemischtes Bild.', bear: 'Der Markt steht gerade unter Druck.' }[scoreTone(score)];
+  return `${opener} Am besten sieht es bei „${best.label}“ aus (${best.valueText}, ${best.status}), am schwächsten bei „${worst.label}“ (${worst.valueText}, ${worst.status}).`;
 }
 
 /** Text für das Simulator-Ergebnis */
@@ -132,7 +106,7 @@ export function simulationText(result, baseScore) {
       : `In diesem Szenario würde der Score von ${fmt(baseScore)} auf ${fmt(score)} ${delta > 0 ? 'steigen' : 'fallen'}. `;
   txt += `Haupttreiber: „${top.label}“ (${top.effect > 0 ? '+' : ''}${fmt(top.effect)} Punkte).`;
   if (scoreTone(score) !== scoreTone(baseScore)) {
-    txt += ` Die Stimmung kippt in den Bereich „${TONES[scoreTone(score)].short}“.`;
+    txt += ` Die Marktlage kippt in den Bereich „${TONES[scoreTone(score)].short}“.`;
   }
   return txt;
 }

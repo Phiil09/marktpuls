@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { html } from '../lib/html.js';
 import { formatPrice } from '../lib/format.js';
-import { getAssets, SNAPSHOT_AS_OF } from '../data/assets.js';
+import { getAssets } from '../data/assets.js';
 import { VERDICTS } from '../lib/analysis.js';
+import { useHorizon } from '../hooks/useHorizon.js';
+import { HorizonPicker } from './HorizonPicker.js';
 import { useWatchlist } from '../hooks/useWatchlist.js';
 import { assetHref } from '../hooks/useRoute.js';
 import { Icon } from './Icon.js';
@@ -12,17 +14,17 @@ import { Empty } from './AssetView.js';
 import { useLiveTickers, withLive } from '../data/live.js';
 
 const TYPES = [['all', 'Alle'], ['stock', 'Aktien'], ['etf', 'ETFs'], ['crypto', 'Krypto'], ['commodity', 'Rohstoffe']];
-const SIGNALS = [['all', 'Alle Signale'], ['buy', 'Ja – Kaufsignal'], ['hold', 'Abwarten'], ['avoid', 'Nein']];
+const SIGNALS = [['all', 'Alle Antworten'], ['buy', 'Ja'], ['hold', 'Nur wenig'], ['avoid', 'Nein']];
+const RANK = { buy: 2, hold: 1, avoid: 0 };
 const COLS = [
   { id: 'name', label: 'Name', get: (a) => a.name, align: 'left' },
   { id: 'price', label: 'Kurs', get: (a) => a.stats.last },
   { id: 'd1', label: '1 T', get: (a) => a.stats.change1d },
   { id: 'm1', label: '1 M', get: (a) => a.stats.r1m, hide: 'md' },
   { id: 'y1', label: '1 J', get: (a) => a.stats.r1y },
-  { id: 'vol', label: 'Vola', get: (a) => a.stats.vol, hide: 'lg' },
-  { id: 'rsi', label: 'RSI', get: (a) => a.stats.rsi, hide: 'lg' },
+  { id: 'vol', label: 'Schwankung', get: (a) => a.stats.vol, hide: 'lg' },
   { id: 'trend', label: '3 Monate', get: (a) => a.stats.r3m, hide: 'md', chart: true },
-  { id: 'signal', label: 'Signal', get: (a) => a.signal.score },
+  { id: 'signal', label: 'Kaufen?', get: (a, y) => RANK[a.signal.by[y].verdict] * 1000 + (a.signal.by[y].score ?? -1) },
 ];
 
 /** Entdecken: filter- und sortierbare Liste aller Assets */
@@ -32,25 +34,26 @@ export function Screener({ watchOnly = false }) {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState({ id: 'signal', dir: -1 });
   const wl = useWatchlist();
+  const [years] = useHorizon();
   const live = useLiveTickers(getAssets());
 
   const rows = useMemo(() => {
     let list = getAssets().map((a) => withLive(a, live));
     if (watchOnly) list = list.filter((a) => wl.ids.includes(a.id));
     if (type !== 'all') list = list.filter((a) => a.type === type);
-    if (sig !== 'all') list = list.filter((a) => a.signal.verdict === sig);
+    if (sig !== 'all') list = list.filter((a) => a.signal.by[years].verdict === sig);
     if (q.trim()) list = list.filter((a) => a.search.includes(q.trim().toLowerCase()));
     const col = COLS.find((c) => c.id === sort.id);
     return [...list].sort((a, b) => {
-      const x = col.get(a), y = col.get(b);
+      const x = col.get(a, years), y = col.get(b, years);
       return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sort.dir;
     });
-  }, [type, sig, q, sort, watchOnly, wl.ids, live]);
+  }, [type, sig, q, sort, watchOnly, wl.ids, live, years]);
 
   const counts = useMemo(() => {
     const base = watchOnly ? getAssets().filter((a) => wl.ids.includes(a.id)) : getAssets();
-    return Object.fromEntries(['buy', 'hold', 'avoid'].map((v) => [v, base.filter((a) => a.signal.verdict === v).length]));
-  }, [watchOnly, wl.ids]);
+    return Object.fromEntries(['buy', 'hold', 'avoid'].map((v) => [v, base.filter((a) => a.signal.by[years].verdict === v).length]));
+  }, [watchOnly, wl.ids, years]);
 
   const toggleSort = (id) => setSort((s) => ({ id, dir: s.id === id ? -s.dir : id === 'name' ? 1 : -1 }));
   const hideCls = (c) => (c.hide === 'md' ? 'hidden md:table-cell' : c.hide === 'lg' ? 'hidden lg:table-cell' : '');
@@ -61,7 +64,7 @@ export function Screener({ watchOnly = false }) {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">${watchOnly ? 'Watchlist' : 'Entdecken'}</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            ${watchOnly ? 'Deine gemerkten Assets – mit aktuellem Signal.' : `${getAssets().length} Aktien, ETFs, Kryptos & Rohstoffe – echte Kurse der letzten 12 Monate.`}
+            ${watchOnly ? 'Deine gemerkten Assets – mit aktueller Einschätzung.' : `${getAssets().length} Aktien, ETFs, Kryptos & Rohstoffe – echte Kurse der letzten 12 Monate.`}
           </p>
         </div>
         <div className="grid grid-cols-3 gap-2">
@@ -69,11 +72,12 @@ export function Screener({ watchOnly = false }) {
             <button key=${v} type="button" onClick=${() => setSig(sig === v ? 'all' : v)}
               className=${'glass rounded-xl px-3 py-2 text-left transition ' + (sig === v ? 'ring-2 ring-offset-0 ' + VERDICTS[v].border.replace('border', 'ring') : '')}>
               <div className=${'font-mono text-xl font-bold ' + VERDICTS[v].text}>${counts[v]}</div>
-              <div className="text-[11px] text-slate-500">${VERDICTS[v].answer === 'Ja' ? 'Kaufsignal' : VERDICTS[v].answer === 'Nein' ? 'Kein Kauf' : 'Abwarten'}</div>
+              <div className="text-[11px] text-slate-500">${VERDICTS[v].answer}</div>
             </button>`)}
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-3 text-sm"><span className="text-slate-500 dark:text-slate-400">Haltedauer</span><${HorizonPicker} className="w-full max-w-xs" /></div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-64">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -128,7 +132,6 @@ export function Screener({ watchOnly = false }) {
                   <td className="hidden px-2 text-right md:table-cell"><${Change} value=${a.stats.r1m} decimals=${1} className="text-xs" /></td>
                   <td className="px-2 text-right"><${Change} value=${a.stats.r1y} decimals=${0} className="text-xs" /></td>
                   <td className="hidden px-2 text-right font-mono text-xs lg:table-cell">${a.stats.vol.toFixed(0)} %</td>
-                  <td className=${'hidden px-2 text-right font-mono text-xs lg:table-cell ' + (a.stats.rsi > 70 ? 'text-rose-500' : a.stats.rsi < 30 ? 'text-emerald-500' : '')}>${a.stats.rsi.toFixed(0)}</td>
                   <td className="hidden w-28 px-2 md:table-cell"><${Sparkline} data=${a.series.slice(-91).map((p) => p.v)} color=${a.stats.r3m >= 0 ? '#10b981' : '#f43f5e'} height=${28} fill=${false} /></td>
                   <td className="px-2 pr-3 text-right"><${SignalBadge} signal=${a.signal} /></td>
                 </tr>`)}
@@ -136,7 +139,7 @@ export function Screener({ watchOnly = false }) {
           </table>
         </div>`}
       <p className="flex items-center gap-1.5 text-xs text-slate-400">
-        <${Icon} name="Clock" size=${12} /> Kursdaten vom ${new Date(SNAPSHOT_AS_OF).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })} (Yahoo Finance, CoinGecko). Krypto-Detailseiten laden live nach.
+        <${Icon} name="Clock" size=${12} /> Aktien und ETFs: Schlusskurse vom ${new Date(getAssets().find((a) => a.type === 'stock').asOf).toLocaleDateString('de-DE', { timeZone: 'UTC' })}. Alle Veränderungen ohne Dividenden und Zinsen. Krypto wird live nachgeladen.
       </p>
     </div>
   `;

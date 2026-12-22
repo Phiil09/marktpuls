@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { html } from '../lib/html.js';
 import { TONES, scoreTone, moodLabel } from '../lib/score.js';
 import { getAssets } from '../data/assets.js';
-import { marketData, MARKET_ORDER } from '../data/marketData.js';
+import { getMarket, MARKET_ORDER } from '../data/marketData.js';
 import { useWatchlist } from '../hooks/useWatchlist.js';
 import { assetHref } from '../hooks/useRoute.js';
 import { formatPrice } from '../lib/format.js';
@@ -10,6 +10,7 @@ import { Icon } from './Icon.js';
 import { SentimentGauge } from './SentimentGauge.js';
 import { MiniAssetCard } from './AssetView.js';
 import { AssetAvatar, SignalBadge, Change } from './AssetBits.js';
+import { HorizonPicker } from './HorizonPicker.js';
 import { useLiveTickers, withLive } from '../data/live.js';
 
 const CHIPS = ['nvda', 'eunl-de', 'urth', 'bitcoin', 'rhm-de', 'aapl', 'gcf'];
@@ -18,7 +19,7 @@ const CHIPS = ['nvda', 'eunl-de', 'urth', 'bitcoin', 'rhm-de', 'aapl', 'gcf'];
 export function Home({ scores, onSearch, onOpenMarket }) {
   const assets = getAssets();
   const wl = useWatchlist();
-  const top = useMemo(() => [...assets].sort((a, b) => b.signal.score - a.signal.score).slice(0, 4), [assets]);
+  const base = ['vt', 'urth', 'vea', 'agg'].map((id) => assets.find((a) => a.id === id)).filter(Boolean);
   const movers = useMemo(() => [...assets].sort((a, b) => b.stats.change1d - a.stats.change1d), [assets]);
   const chipAssets = useMemo(() => CHIPS.map((id) => assets.find((a) => a.id === id)).filter(Boolean).slice(0, 5), [assets]);
   const ticks = useLiveTickers(chipAssets);
@@ -29,13 +30,13 @@ export function Home({ scores, onSearch, onOpenMarket }) {
       <!-- Hero -->
       <section className="relative pt-4 text-center sm:pt-10">
         <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-3 py-1 text-xs font-medium text-slate-600 backdrop-blur dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" /> ${assets.length} Assets · echte Kurse · Krypto live
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" /> ${assets.length} Werte mit echten Kursen
         </div>
         <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-extrabold tracking-tight sm:text-6xl">
-          Lohnt sich der Kauf <span className="gradient-text">gerade?</span>
+          Kaufen, ja oder nein?
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-base text-slate-500 sm:text-lg dark:text-slate-400">
-          Suche eine Aktie, einen ETF oder eine Kryptowährung – MarktPuls zeigt Statistik, Risiko und ein klares Signal.
+          Such einen Wert und sag, wie lange du anlegen willst. MarktPuls zeigt die Chance auf ein Plus. Das Modell ist am US-Markt seit 1926 getestet.
         </p>
         <button type="button" onClick=${onSearch}
           className="group mx-auto mt-8 flex w-full max-w-xl items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-left shadow-xl shadow-indigo-500/5 transition hover:border-indigo-400 dark:border-white/10 dark:bg-white/5 dark:shadow-none dark:hover:border-indigo-400/60">
@@ -53,10 +54,10 @@ export function Home({ scores, onSearch, onOpenMarket }) {
 
       <!-- Marktstimmung -->
       <section>
-        <${Heading} title="Marktstimmung" sub="Sentiment-Barometer je Anlageklasse – antippen für Details & Simulator" />
+        <${Heading} title="Marktlage" sub="Aus echten Kursen berechnet, von 1 (schwach) bis 10 (stark)" />
         <div className="grid gap-4 md:grid-cols-3">
           ${MARKET_ORDER.map((id) => {
-            const m = marketData[id];
+            const m = getMarket(id);
             const s = scores[id];
             const tone = TONES[scoreTone(s)];
             return html`
@@ -79,16 +80,17 @@ export function Home({ scores, onSearch, onOpenMarket }) {
 
       <!-- Top-Signale -->
       <section>
-        <${Heading} title="Stärkste Kaufsignale" sub="Höchster MarktPuls-Score aus Trend, Momentum, Risiko & Bewertung" link="#/entdecken" />
+        <${Heading} title="Solide Bausteine" sub="Weltweit gestreute Aktien-ETFs und ein Anleihen-ETF. Die Zahl zeigt die Chance auf ein Plus." link="#/entdecken" />
+        <div className="mb-4 flex flex-wrap items-center gap-3 text-sm"><span className="text-slate-500 dark:text-slate-400">Haltedauer</span><${HorizonPicker} className="w-full max-w-xs" /></div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          ${top.map((a) => html`<${MiniAssetCard} key=${a.id} asset=${a} />`)}
+          ${base.map((a) => html`<${MiniAssetCard} key=${a.id} asset=${a} />`)}
         </div>
       </section>
 
       <!-- Gewinner / Verlierer -->
       <section className="grid gap-4 lg:grid-cols-2">
-        <${MoverList} title="Gewinner heute" icon="TrendingUp" items=${movers.slice(0, 5)} />
-        <${MoverList} title="Verlierer heute" icon="TrendingDown" items=${movers.slice(-5).reverse()} />
+        <${MoverList} title="Gewinner am letzten Handelstag" icon="TrendingUp" items=${movers.slice(0, 5)} />
+        <${MoverList} title="Verlierer am letzten Handelstag" icon="TrendingDown" items=${movers.slice(-5).reverse()} />
       </section>
 
       ${watch.length > 0 && html`

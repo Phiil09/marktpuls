@@ -9,8 +9,8 @@ import { Sparkline } from './Sparkline.js';
 export function KpiCards({ kpis }) {
   return html`
     <section>
-      <${SectionTitle} icon="Activity" title="Markt-Treiber & Kennzahlen"
-        subtitle="Jede Kennzahl liefert einen Teil-Score (1–10). Gewichtet ergeben sie das Barometer." />
+      <${SectionTitle} icon="Activity" title="Daraus besteht der Wert"
+        subtitle="Vier gleich gewichtete Kennzahlen aus echten Kursen, jede von 1 bis 10." />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         ${kpis.map((k) => html`<${KpiCard} key=${k.id} kpi=${k} kpis=${kpis} />`)}
       </div>
@@ -54,7 +54,7 @@ function KpiCard({ kpi, kpis }) {
 
       <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
         <div className="mb-1.5 flex items-center justify-between text-xs">
-          <span className="text-slate-500 dark:text-slate-400">Teil-Score <b className=${'font-mono ' + tone.text}>${kpi.subScore.toFixed(1).replace('.', ',')}</b> · Gewicht ${Math.round(kpi.weight * 100)} %</span>
+          <span className="text-slate-500 dark:text-slate-400">Teilwert <b className=${'font-mono ' + tone.text}>${kpi.subScore.toFixed(1).replace('.', ',')}</b></span>
           <span className=${'font-mono font-semibold ' + (contrib >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}
             title="Einfluss auf den Gesamt-Score relativ zur neutralen Mitte (5,5)">${formatSigned(contrib, 2)}</span>
         </div>

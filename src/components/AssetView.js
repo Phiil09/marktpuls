@@ -83,7 +83,7 @@ function AssetView({ asset: base }) {
         </div>
         <div className="text-right">
           <${LivePrice} value=${st.last} currency=${asset.currency} live=${!!asset.liveTick} />
-          <div className="mt-1 flex items-center justify-end gap-2 text-sm"><${Change} value=${st.change1d} /> <span className="text-slate-400">heute</span></div>
+          <div className="mt-1 flex items-center justify-end gap-2 text-sm"><${Change} value=${st.change1d} /> <span className="text-slate-500 dark:text-slate-400">${asset.liveTick ? 'heute' : 'Schlusskurs ' + new Date(asset.asOf).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })}</span></div>
         </div>
       </div>
 
@@ -123,10 +123,10 @@ function AssetView({ asset: base }) {
               <${RiskMeter} cls=${st.riskClass} />
             <//>
             <${StatBlock} title="Technik" icon="Activity" rows=${[
-              ['RSI (14)', st.rsi.toFixed(0), st.rsi > 70 ? 'überkauft' : st.rsi < 30 ? 'überverkauft' : 'neutral'],
+              ['RSI (14)', st.rsi.toFixed(0), 'beschreibt die letzten 14 Tage, sagt nichts voraus'],
               ['Ø 50 Tage', formatPrice(st.sma50), st.aboveSma50 ? 'Kurs darüber ✓' : 'Kurs darunter'],
               ['Ø 200 Tage', formatPrice(st.sma200), st.aboveSma200 ? 'Kurs darüber ✓' : 'Kurs darunter'],
-              ['Trendsignal', st.goldenCross ? 'Golden Cross' : 'Death Cross', 'Ø50 über/unter Ø200'],
+              ['Ø 50 zu Ø 200', st.goldenCross ? 'darüber' : 'darunter', 'Unter Ø 200 schwankte der US-Markt stärker (23 % statt 14 %)'],
             ]}>
               <${RangeBar} st=${st} />
             <//>
@@ -311,7 +311,7 @@ function ReturnCalculator({ asset }) {
             <span className="text-slate-500">${asset.currency === 'EUR' ? '€' : asset.currency === 'USD' ? '$' : asset.currency}</span>
           </div>
           <input type="range" min=${mode === 'once' ? 100 : 25} max=${mode === 'once' ? 20000 : 1000} step=${mode === 'once' ? 100 : 25} value=${amount}
-            onChange=${(e) => setAmount(Number(e.target.value))} className="slider mt-4" aria-label="Betrag" />
+            onChange=${(e) => setInput(e.target.value)} className="slider mt-4" aria-label="Betrag" />
         </div>
         <div className="rounded-xl bg-slate-100 p-4 dark:bg-white/5">
           <div className="text-xs text-slate-500">Eingezahlt ${eur(result.invested)} → heute wert</div>

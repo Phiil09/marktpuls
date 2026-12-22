@@ -24,32 +24,29 @@ export function Barometer({ market, score }) {
       <div className="relative grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr] lg:items-center lg:gap-10">
         <!-- Tacho -->
         <div>
-          <div className="mb-2 flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">
-            <${Icon} name="Gauge" size=${14} /> Markt-Sentiment · ${market.label}
+          <div className="mb-2 flex items-center justify-center gap-2 text-sm font-semibold text-slate-500 dark:text-slate-400">
+            Marktlage ${market.label}
           </div>
           <${SentimentGauge} score=${score} />
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
             <span className=${'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold ' + tone.bg + ' ' + tone.border + ' ' + tone.text}>
               <span className=${'h-2 w-2 rounded-full ' + tone.dot} /> ${moodLabel(score)}
             </span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">${tone.label}</span>
+            
           </div>
         </div>
 
         <!-- Analyse -->
         <div className="space-y-5">
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <${Stat} label="Heute" value=${formatSigned(change1d)} positive=${change1d >= 0} />
+            <${Stat} label="1 Tag" value=${formatSigned(change1d)} positive=${change1d >= 0} />
             <${Stat} label="7 Tage" value=${formatSigned(change7d)} positive=${change7d >= 0} />
             <${Stat} label="Spanne 30 T" value=${range(market.history)} />
           </div>
 
           <div className="rounded-xl border border-indigo-500/20 bg-gradient-to-br from-indigo-500/10 via-violet-500/5 to-transparent p-4">
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
-              <${Icon} name="Sparkles" size=${14} /> KI-Analyse
-              <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] normal-case tracking-normal">automatisch generiert</span>
-            </div>
-            <p className="text-[15px] leading-relaxed text-slate-700 dark:text-slate-200">${buildSummary(market, score)}</p>
+                        <p className="text-[15px] leading-relaxed text-slate-700 dark:text-slate-200">${buildSummary(market, score)}</p>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300"><b>Wichtig:</b> Das beschreibt nur die letzten Monate. Ein hoher Wert heißt nicht, dass es weiter steigt.</p>
           </div>
 
           <div>
