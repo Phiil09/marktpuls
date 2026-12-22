@@ -67,7 +67,7 @@ export function Change({ value, className = '', decimals = 2 }) {
   const zero = Number(Math.abs(value).toFixed(decimals)) === 0; // rundet auf 0 → neutral statt „−0,0 %“
   const up = value >= 0;
   const cls = zero ? 'text-slate-500 dark:text-slate-400 ' : up ? 'text-emerald-600 dark:text-emerald-400 ' : 'text-rose-600 dark:text-rose-400 ';
-  return html`<span className=${'font-mono tabular ' + cls + className}>
+  return html`<span className=${'whitespace-nowrap font-mono tabular ' + cls + className}>
     ${zero ? '±' : up ? '+' : '−'}${txt} %</span>`;
 }
 

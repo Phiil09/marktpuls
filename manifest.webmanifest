@@ -1,7 +1,7 @@
 {
   "name": "MarktPuls – Markt-Sentiment",
   "short_name": "MarktPuls",
-  "description": "Sentiment-Barometer, Market-Mover-News und Szenario-Simulator für Aktien, Krypto, ETFs & Rohstoffe.",
+  "description": "Chancen und Risiken von Aktien, ETFs, Krypto und Rohstoffen, mit offen gelegtem Test.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

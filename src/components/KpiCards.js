@@ -3,7 +3,6 @@ import { TONES, scoreTone, kpiContribution } from '../lib/score.js';
 import { formatSigned } from '../lib/format.js';
 import { Card, SectionTitle } from './Card.js';
 import { Icon } from './Icon.js';
-import { Sparkline } from './Sparkline.js';
 
 /** Markt-Treiber: erklären, WARUM der Score so ist, wie er ist */
 export function KpiCards({ kpis }) {
@@ -21,7 +20,6 @@ export function KpiCards({ kpis }) {
 function KpiCard({ kpi, kpis }) {
   const tone = TONES[scoreTone(kpi.subScore)];
   const contrib = kpiContribution(kpi, kpis);
-  const deltaGood = kpi.deltaGoodWhen === 'down' ? kpi.delta < 0 : kpi.delta > 0;
 
   return html`
     <${Card} className="group flex flex-col p-4 transition hover:border-slate-300 dark:hover:border-slate-700">
@@ -35,7 +33,6 @@ function KpiCard({ kpi, kpis }) {
             <div className="text-xs text-slate-500 dark:text-slate-400">${kpi.source}</div>
           </div>
         </div>
-        ${kpi.live && html`<span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Live</span>`}
       </div>
 
       <div className="mt-4 flex items-end justify-between gap-2">
@@ -43,11 +40,8 @@ function KpiCard({ kpi, kpis }) {
           <div className="font-mono text-2xl font-bold tabular">${kpi.valueText}</div>
           <div className="text-xs text-slate-500 dark:text-slate-400">
             ${kpi.status}
-            ${kpi.delta != null && html` · <span className=${deltaGood ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
-              ${formatSigned(kpi.delta, kpi.deltaDecimals ?? 1)}${kpi.deltaUnit ?? ''}</span> ${kpi.deltaLabel ?? ''}`}
           </div>
         </div>
-        ${kpi.spark && html`<div className="w-24 shrink-0"><${Sparkline} data=${kpi.spark} color=${tone.hex} height=${30} /></div>`}
       </div>
 
       <p className="mt-3 flex-1 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">${kpi.explanation}</p>

@@ -13,15 +13,15 @@ import { AssetAvatar, SignalBadge, Change } from './AssetBits.js';
 import { HorizonPicker } from './HorizonPicker.js';
 import { useLiveTickers, withLive } from '../data/live.js';
 
-const CHIPS = ['nvda', 'eunl-de', 'urth', 'bitcoin', 'rhm-de', 'aapl', 'gcf'];
+const CHIPS = ['nvda', 'urth', 'bitcoin', 'aapl', 'gcf'];
 
 /** Startseite: Suche, Stimmung aller Märkte, Top-Signale, Gewinner/Verlierer, Watchlist */
-export function Home({ scores, onSearch, onOpenMarket }) {
+export function Home({ scores, onSearch }) {
   const assets = getAssets();
   const wl = useWatchlist();
   const base = ['vt', 'urth', 'vea', 'agg'].map((id) => assets.find((a) => a.id === id)).filter(Boolean);
-  const movers = useMemo(() => [...assets].sort((a, b) => b.stats.change1d - a.stats.change1d), [assets]);
-  const chipAssets = useMemo(() => CHIPS.map((id) => assets.find((a) => a.id === id)).filter(Boolean).slice(0, 5), [assets]);
+  const movers = useMemo(() => assets.filter((a) => a.type !== 'crypto').sort((a, b) => b.stats.change1d - a.stats.change1d), [assets]);
+  const chipAssets = useMemo(() => CHIPS.map((id) => assets.find((a) => a.id === id)).filter(Boolean), [assets]);
   const ticks = useLiveTickers(chipAssets);
   const watch = assets.filter((a) => wl.ids.includes(a.id));
 
@@ -36,7 +36,7 @@ export function Home({ scores, onSearch, onOpenMarket }) {
           Kaufen, ja oder nein?
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-base text-slate-500 sm:text-lg dark:text-slate-400">
-          Such einen Wert und sag, wie lange du anlegen willst. MarktPuls zeigt die Chance auf ein Plus. Das Modell ist am US-Markt seit 1926 getestet.
+          Such einen Wert und sag, wie lange du anlegen willst. MarktPuls zeigt die Chance auf ein Plus. Das Modell ist am US-Markt seit 1926 getestet: <a href="#/methodik" className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">so gut trifft es</a>.
         </p>
         <button type="button" onClick=${onSearch}
           className="group mx-auto mt-8 flex w-full max-w-xl items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-left shadow-xl shadow-indigo-500/5 transition hover:border-indigo-400 dark:border-white/10 dark:bg-white/5 dark:shadow-none dark:hover:border-indigo-400/60">
@@ -88,7 +88,7 @@ export function Home({ scores, onSearch, onOpenMarket }) {
       </section>
 
       <!-- Gewinner / Verlierer -->
-      <section className="grid gap-4 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <${MoverList} title="Gewinner am letzten Handelstag" icon="TrendingUp" items=${movers.slice(0, 5)} />
         <${MoverList} title="Verlierer am letzten Handelstag" icon="TrendingDown" items=${movers.slice(-5).reverse()} />
       </section>

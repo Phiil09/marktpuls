@@ -104,9 +104,9 @@ export function simulationText(result, baseScore) {
     delta === 0
       ? `In diesem Szenario heben sich die Effekte auf – der Score bliebe bei ${fmt(score)}. `
       : `In diesem Szenario würde der Score von ${fmt(baseScore)} auf ${fmt(score)} ${delta > 0 ? 'steigen' : 'fallen'}. `;
-  txt += `Haupttreiber: „${top.label}“ (${top.effect > 0 ? '+' : ''}${fmt(top.effect)} Punkte).`;
+  txt += `Haupttreiber: „${top.label}“ (${top.effect > 0 ? '+' : '−'}${fmt(Math.abs(top.effect))} Punkte).`;
   if (scoreTone(score) !== scoreTone(baseScore)) {
-    txt += ` Die Marktlage kippt in den Bereich „${TONES[scoreTone(score)].short}“.`;
+    txt += ` Die Marktlage kippt in den Bereich „${moodLabel(score)}“.`;
   }
   return txt;
 }

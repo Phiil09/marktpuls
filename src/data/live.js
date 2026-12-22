@@ -13,7 +13,7 @@ export const INTERVALS = [
   { id: '5m', label: 'M5', binance: '5m', td: '5min', cb: 300, ms: 300e3 },
   { id: '15m', label: 'M15', binance: '15m', td: '15min', cb: 900, ms: 900e3 },
   { id: '1h', label: 'H1', binance: '1h', td: '1h', cb: 3600, ms: 3600e3 },
-  { id: '4h', label: 'H4', binance: '4h', td: '4h', cb: 21600, ms: 14400e3 },
+  { id: '4h', label: 'H4', binance: '4h', td: '4h', cb: 3600, group: 4, ms: 14400e3 },
   { id: '1d', label: 'D1', binance: '1d', td: '1day', cb: 86400, ms: 86400e3 },
 ];
 
@@ -38,6 +38,7 @@ const tdSymbol = (asset) => asset.td ?? asset.symbol.replace('-', '.');
 
 export function liveSource(asset) {
   if (asset.type === 'crypto') return 'binance';
+  if (asset.type === 'commodity' && !asset.td) return null; // Kürzel wie „HG“ gehören bei Twelve Data zu Firmen
   if (getTdKey() && !/\.(DE|AS|PA|CO|SW)$/i.test(asset.symbol)) return 'twelvedata'; // EU-Börsen: nur Bezahl-Tarif
   return null;
 }
@@ -52,26 +53,42 @@ async function json(url) {
   return r.json();
 }
 
+/** Kürzel sind bei Krypto nicht eindeutig: Passt der Kurs gar nicht, gehört er zu einem anderen Coin. */
+const plausible = (price, asset) => !(asset.stats?.last > 0) || (price / asset.stats.last < 3 && price / asset.stats.last > 1 / 3);
+
+/** n Kerzen zu einer zusammenfassen (Coinbase kennt keine 4-Stunden-Kerzen) */
+function groupCandles(list, ms) {
+  const out = [];
+  for (const k of list) {
+    const t = Math.floor(k.t / ms) * ms, g = out.at(-1);
+    if (g?.t === t) { g.h = Math.max(g.h, k.h); g.l = Math.min(g.l, k.l); g.c = k.c; g.v += k.v; } else out.push({ ...k, t });
+  }
+  return out;
+}
+
 export async function fetchCandles(asset, intervalId, limit = 300) {
   const iv = INTERVALS.find((i) => i.id === intervalId);
   if (asset.type === 'crypto') {
     try {
       const rows = await json(`https://api.binance.com/api/v3/klines?symbol=${binanceSymbol(asset)}&interval=${iv.binance}&limit=${limit}`);
+      if (rows.length && !plausible(+rows.at(-1)[4], asset)) throw new Error('Für diesen Coin gibt es keine passenden Live-Kerzen.');
       return { source: 'Binance', candles: rows.map((k) => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] })) };
     } catch (e) {
       // Fallback: Coinbase (z. B. wenn Binance regional gesperrt ist oder das Paar dort fehlt)
       const rows = await json(`https://api.exchange.coinbase.com/products/${asset.symbol.toUpperCase()}-USD/candles?granularity=${iv.cb}`);
       if (!Array.isArray(rows) || !rows.length) throw e;
-      return { source: 'Coinbase', candles: rows.reverse().map((k) => ({ t: k[0] * 1000, l: k[1], h: k[2], o: k[3], c: k[4], v: k[5] })) };
+      if (!plausible(rows[0][4], asset)) throw e;
+      const candles = rows.reverse().map((k) => ({ t: k[0] * 1000, l: k[1], h: k[2], o: k[3], c: k[4], v: k[5] }));
+      return { source: 'Coinbase', candles: iv.group ? groupCandles(candles, iv.ms) : candles };
     }
   }
   const key = getTdKey();
   if (!key) throw new Error('NO_KEY');
-  const d = await json(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(tdSymbol(asset))}${asset.mic ? `&mic_code=${asset.mic}` : ''}&interval=${iv.td}&outputsize=${Math.min(limit, 500)}&apikey=${encodeURIComponent(key)}`);
+  const d = await json(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(tdSymbol(asset))}${asset.mic ? `&mic_code=${asset.mic}` : ''}&interval=${iv.td}&outputsize=${Math.min(limit, 500)}&timezone=UTC&apikey=${encodeURIComponent(key)}`);
   if (d.status === 'error') throw new Error(d.message?.includes('API key') ? 'Ungültiger Twelve-Data-Key.' : d.message || 'Twelve Data: Fehler');
   return {
     source: 'Twelve Data',
-    candles: d.values.reverse().map((v) => ({ t: Date.parse(v.datetime.replace(' ', 'T')), o: +v.open, h: +v.high, l: +v.low, c: +v.close, v: +(v.volume || 0) })),
+    candles: d.values.reverse().map((v) => ({ t: Date.parse(v.datetime.length > 10 ? v.datetime.replace(' ', 'T') + 'Z' : v.datetime), o: +v.open, h: +v.high, l: +v.low, c: +v.close, v: +(v.volume || 0) })),
   };
 }
 
@@ -183,6 +200,6 @@ export function useLiveTickers(assets) {
 /** Asset mit Live-Kurs überlagern (Preis + Tagesveränderung) */
 export function withLive(asset, live) {
   const t = live?.[asset.id];
-  if (!t) return asset;
+  if (!t || !plausible(t.price, asset)) return asset;
   return { ...asset, stats: { ...asset.stats, last: t.price, change1d: t.change }, liveTick: t.t };
 }

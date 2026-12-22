@@ -29,10 +29,10 @@ function useFineSeries(asset, range) {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!cfg || !src) { setState(null); return undefined; }
+    if (!cfg || !src) { setState(null); setLoading(false); return undefined; }
     const hit = fineCache.get(ck);
     setState(hit ?? null);
-    if (hit && Date.now() - hit.at < 60e3) return undefined;
+    if (hit && Date.now() - hit.at < 60e3) { setLoading(false); return undefined; }
     let cancel = false;
     setLoading(true);
     fetchCandles(asset, cfg.iv, src === 'binance' ? cfg.crypto : cfg.td)
@@ -68,8 +68,10 @@ export function PriceChart({ asset, onRangeChange }) {
   const { data, intraday } = useMemo(() => {
     if (fine) {
       const fLast = fine.points.at(-1).t;
+      const days = RANGES.find((x) => x.id === range).days;
+      const covers = fine.points[0].t <= fLast - days * 0.9 * 86400000; // sonst zeigt der Chart weniger als versprochen
       const f = fine.points.filter((p) => p.t >= fLast - (RANGES.find((x) => x.id === range).days * 86400000));
-      if (f.length >= 10) return { data: f, intraday: true };
+      if (covers && f.length >= 10) return { data: f, intraday: true };
     }
     const d = full.filter((p) => p.t >= start);
     return { data: d.length >= 2 ? d : full.slice(-2), intraday: false };

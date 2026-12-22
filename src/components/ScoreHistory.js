@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { html } from '../lib/html.js';
 import { TONES, scoreTone } from '../lib/score.js';
 
+const dayLabel = (d) => new Date(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const W = 560, H = 150, PAD_L = 22, PAD_B = 18;
 
 /** Score-Verlauf der letzten 30 Tage mit farbigen Zonen und Hover-Tooltip */
@@ -44,8 +45,8 @@ export function ScoreHistory({ history }) {
         <circle cx=${x(n - 1)} cy=${y(last.score)} r="9" fill=${tone.hex} fillOpacity="0.2">
           <animate attributeName="r" values="5;11;5" dur="2s" repeatCount="indefinite" />
         </circle>
-        <text x=${PAD_L} y=${H - 3} className="fill-slate-400 dark:fill-slate-500" style=${{ font: '500 10px Inter' }}>vor 30 Tagen</text>
-        <text x=${W - 4} y=${H - 3} textAnchor="end" className="fill-slate-400 dark:fill-slate-500" style=${{ font: '500 10px Inter' }}>heute</text>
+        <text x=${PAD_L} y=${H - 3} className="fill-slate-400 dark:fill-slate-500" style=${{ font: '500 10px Inter' }}>${dayLabel(history[0].date)}</text>
+        <text x=${W - 4} y=${H - 3} textAnchor="end" className="fill-slate-400 dark:fill-slate-500" style=${{ font: '500 10px Inter' }}>${dayLabel(last.date)}</text>
         ${h && html`
           <line x1=${x(hover)} x2=${x(hover)} y1="4" y2=${H - PAD_B} className="stroke-slate-400 dark:stroke-slate-500" />
           <circle cx=${x(hover)} cy=${y(h.score)} r="4" fill=${TONES[scoreTone(h.score)].hex} className="stroke-white dark:stroke-slate-900" strokeWidth="2" />`}

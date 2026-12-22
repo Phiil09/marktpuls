@@ -48,7 +48,7 @@ export function SignalCard({ asset }) {
                 <dd className=${'font-mono font-bold tabular ' + c}>${eur(1000 * f)}</dd>
               </div>`)}
           </dl>
-          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Schlecht und Gut: Laut Modell liegt das Ergebnis in 9 von 10 Fällen dazwischen. Vor Steuern, Kosten und Inflation.</p>
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Schlecht und Gut: Laut Modell liegt das Ergebnis in 9 von 10 Fällen dazwischen. Der US-Markt lag im Rückblick über lange Zeit öfter darüber. Vor Steuern, Kosten und Inflation.</p>
         </div>
         <div className="mt-4 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
           <span className="font-semibold">Das musst du aushalten:</span> In einem normalen Jahr zwischendurch etwa <b className="font-mono">${minus(sig.dd.typical)}</b>, in einem schlechten etwa <b className="font-mono">${minus(sig.dd.bad)}</b>.

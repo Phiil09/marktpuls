@@ -25,5 +25,4 @@ export function useRoute() {
   return route;
 }
 
-export const navigate = (path) => { location.hash = '#/' + path.replace(/^\//, ''); };
 export const assetHref = (asset) => `#/asset/${encodeURIComponent(asset.id)}${asset.live && !asset.series ? '?live' : ''}`;

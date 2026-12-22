@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { html } from '../lib/html.js';
 import { getAsset, getAssets, searchAssets } from '../data/assets.js';
 import { useStoredState } from '../hooks/useMarketData.js';
-import { ASSUMPTIONS, portfolioRate, scenarios, realValue, compactEuro, euro, toNum, clampNum, monthlyForTarget, yearsToTarget } from '../lib/wealth.js';
+import { assumption, portfolioRate, scenarios, realValue, compactEuro, euro, toNum, clampNum, monthlyForTarget, yearsToTarget } from '../lib/wealth.js';
 import { Icon } from './Icon.js';
 import { AssetAvatar, TypeBadge } from './AssetBits.js';
 
@@ -18,7 +18,7 @@ const DEFAULTS = { start: '5000', monthly: '300', years: 20, raise: '0', fee: '0
 export function WealthCalculator() {
   const [st, setSt] = useStoredState('marktpuls-calc-v1', DEFAULTS);
   const s = { ...DEFAULTS, ...st };
-  const set = (patch) => setSt({ ...s, ...patch });
+  const set = (patch) => setSt((prev) => ({ ...DEFAULTS, ...prev, ...patch }));
 
   const holdings = useMemo(() => s.holdings.map((h) => ({ asset: getAsset(h.id), weight: Math.max(0, +h.w || 0) })).filter((h) => h.asset), [s.holdings]);
   const totalW = holdings.reduce((a, h) => a + h.weight, 0);
@@ -49,12 +49,12 @@ export function WealthCalculator() {
         </p>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         <!-- Eingaben -->
         <div className="space-y-4">
           <section className="glass space-y-4 rounded-2xl p-4 sm:p-5">
-            <${Field} label="Schon im Portfolio" suffix="€" value=${s.start} onChange=${(v) => set({ start: v })} step="500" id="calc-start" />
-            <${Field} label="Monatliche Sparrate" suffix="€" value=${s.monthly} onChange=${(v) => set({ monthly: v })} step="25" id="calc-monthly" />
+            <${Field} label="Schon im Portfolio" suffix="€" value=${s.start} onChange=${(v) => set({ start: v })} step="500" id="calc-start" max=${1e9} />
+            <${Field} label="Monatliche Sparrate" suffix="€" value=${s.monthly} onChange=${(v) => set({ monthly: v })} step="25" id="calc-monthly" max=${1e7} />
             <div>
               <div className="mb-1 flex items-center justify-between text-sm">
                 <label htmlFor="calc-years" className="text-slate-500 dark:text-slate-400">Laufzeit</label>
@@ -102,22 +102,22 @@ export function WealthCalculator() {
                 <button key=${id} type="button" role="tab" aria-selected=${s.mode === id} onClick=${() => set({ mode: id })}
                   className=${'rounded-lg py-1.5 transition ' + (s.mode === id ? 'bg-white shadow-sm dark:bg-white/15' : 'text-slate-500')}>${l}</button>`)}
             </div>
-            ${s.mode === 'custom' && html`<${Field} label="Rendite pro Jahr" suffix="%" value=${s.custom} onChange=${(v) => set({ custom: v })} step="0.5" id="calc-custom" />`}
+            ${s.mode === 'custom' && html`<${Field} label="Rendite pro Jahr" suffix="%" value=${s.custom} onChange=${(v) => set({ custom: v })} step="0.5" id="calc-custom" min=${-20} max=${40} />`}
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              ${s.mode === 'typical' ? 'Grobe Langfrist-Annahmen je Anlageklasse (ETF 6,5 %, Aktie 8 %, Rohstoff 3,5 %, Krypto 12 % pro Jahr).'
+              ${s.mode === 'typical' ? 'Mittlerer Verlauf aus dem Chancen-Modell, dieselbe Zahl wie auf der Seite des Wertpapiers. Starke Schwankung drückt sie nach unten.'
                 : s.mode === 'hist' ? 'Die Rendite der letzten 12 Monate wird für alle Jahre fortgeschrieben – meist unrealistisch, nur zum Vergleichen.'
                 : 'Deine eigene Annahme für die Jahresrendite vor Kosten.'}
             </p>
             ${pr.warn && html`<p className="text-xs text-amber-500">${pr.warn}</p>`}
             <div className="grid grid-cols-2 gap-3">
-              <${Field} label="Kosten p. a." suffix="%" value=${s.fee} onChange=${(v) => set({ fee: v })} step="0.1" id="calc-fee" />
-              <${Field} label="Sparrate steigt p. a." suffix="%" value=${s.raise} onChange=${(v) => set({ raise: v })} step="1" id="calc-raise" />
+              <${Field} label="Kosten p. a." suffix="%" value=${s.fee} onChange=${(v) => set({ fee: v })} step="0.1" id="calc-fee" max=${5} />
+              <${Field} label="Sparrate steigt p. a." suffix="%" value=${s.raise} onChange=${(v) => set({ raise: v })} step="1" id="calc-raise" max=${20} />
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked=${s.inflation} onChange=${(e) => set({ inflation: e.target.checked })} className="h-4 w-4 accent-indigo-500" />
               Inflation abziehen (Kaufkraft von heute)
             </label>
-            ${s.inflation && html`<${Field} label="Inflation p. a." suffix="%" value=${s.infl} onChange=${(v) => set({ infl: v })} step="0.5" id="calc-infl" />`}
+            ${s.inflation && html`<${Field} label="Inflation p. a." suffix="%" value=${s.infl} onChange=${(v) => set({ infl: v })} step="0.5" id="calc-infl" max=${15} />`}
           </section>
         </div>
 
@@ -159,7 +159,7 @@ export function WealthCalculator() {
           <section className="glass rounded-2xl p-4 sm:p-5">
             <h2 className="mb-3 font-semibold">Wunschvermögen: wie viel muss ich sparen?</h2>
             <div className="grid items-end gap-4 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
-              <${Field} label=${'Ziel' + (s.inflation ? ' (Kaufkraft von heute)' : '')} suffix="€" value=${s.target} onChange=${(v) => set({ target: v })} step="10000" id="calc-target" />
+              <${Field} label=${'Ziel' + (s.inflation ? ' (Kaufkraft von heute)' : '')} suffix="€" value=${s.target} onChange=${(v) => set({ target: v })} step="10000" id="calc-target" max=${1e10} />
               <div className="text-sm">
                 ${target <= 0 ? html`<span className="text-slate-500">Gib ein Ziel ein.</span>` : html`
                   <div>Für <b>${euro(target)}</b> in ${years} ${years === 1 ? 'Jahr' : 'Jahren'} brauchst du etwa
@@ -168,7 +168,7 @@ export function WealthCalculator() {
               </div>
             </div>
             ${target > 0 && html`<p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-              Mit deinen ${euro(monthly)} pro Monat ${goalYears == null ? 'wird das Ziel in 60 Jahren nicht erreicht (erwartetes Szenario).' : goalYears === 0 ? 'ist das Ziel schon mit dem Startkapital erreicht.' : `ist das Ziel im erwarteten Szenario nach etwa ${goalYears} ${goalYears === 1 ? 'Jahr' : 'Jahren'} erreicht${s.inflation ? '' : ''}.`}</p>`}
+              Mit deinen ${euro(monthly)} pro Monat ${goalYears == null ? 'wird das Ziel in 60 Jahren nicht erreicht (erwartetes Szenario).' : goalYears === 0 ? 'ist das Ziel schon mit dem Startkapital erreicht.' : `ist das Ziel im erwarteten Szenario nach etwa ${goalYears} ${goalYears === 1 ? 'Jahr' : 'Jahren'} erreicht.`}</p>`}
           </section>
 
           <section className="glass rounded-2xl p-4 sm:p-5">
@@ -176,7 +176,7 @@ export function WealthCalculator() {
             ${holdings.length === 0 ? html`<p className="text-sm text-slate-500">Wähle links mindestens einen ETF oder eine Aktie.</p>` : html`
               <div className="space-y-2">
                 ${holdings.map((h) => {
-                  const a = ASSUMPTIONS[h.asset.type] ?? ASSUMPTIONS.etf;
+                  const a = assumption(h.asset);
                   const share = totalW ? (h.weight / totalW) * 100 : 0;
                   return html`<a key=${h.asset.id} href=${'#/asset/' + encodeURIComponent(h.asset.id)} className="flex items-center gap-3 rounded-xl px-1 py-1.5 hover:bg-slate-100 dark:hover:bg-white/5">
                     <${AssetAvatar} asset=${h.asset} size=${32} />
@@ -185,8 +185,8 @@ export function WealthCalculator() {
                       <div className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><div className="h-full rounded-full bg-indigo-500" style=${{ width: share + '%' }} /></div>
                     </div>
                     <div className="w-28 text-right text-xs text-slate-500">
-                      <div className="font-mono font-semibold text-slate-800 dark:text-slate-200">${share.toFixed(0)} % · ${euro((start + monthly * years * 12) * share / 100)}</div>
-                      <div>${s.mode === 'typical' ? a.rate.toFixed(1).replace('.', ',') + ' % angenommen' : s.mode === 'hist' ? h.asset.stats.r1y.toFixed(0) + ' % letztes Jahr' : 'eigene Annahme'}</div>
+                      <div className="font-mono font-semibold text-slate-800 dark:text-slate-200">${share.toFixed(0)} % · ${euro(mid.deposits * share / 100)}</div>
+                      <div>${s.mode === 'typical' ? (a.rate ?? 0).toFixed(1).replace('.', ',') + ' % angenommen' : s.mode === 'hist' ? h.asset.stats.r1y.toFixed(0) + ' % letztes Jahr' : 'eigene Annahme'}</div>
                     </div>
                   </a>`;
                 })}
@@ -203,12 +203,14 @@ export function WealthCalculator() {
   `;
 }
 
-function Field({ label, suffix, value, onChange, step = '1', id }) {
+/** Zahlenfeld. Beim Verlassen springt ein Wert außerhalb von min–max sichtbar auf die Grenze, mit der gerechnet wird. */
+function Field({ label, suffix, value, onChange, step = '1', id, min = 0, max }) {
+  const fix = () => { const n = clampNum(toNum(value), min, max); if (value !== '' && n !== toNum(value)) onChange(String(n)); };
   return html`
     <div>
       <label htmlFor=${id} className="mb-1 block text-sm text-slate-500 dark:text-slate-400">${label}</label>
       <div className="relative">
-        <input id=${id} type="number" inputMode="decimal" min="0" step=${step} value=${value} onChange=${(e) => onChange(e.target.value)}
+        <input id=${id} type="number" inputMode="decimal" min=${min} max=${max} step=${step} value=${value} onBlur=${fix} onChange=${(e) => onChange(e.target.value)}
           className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-10 font-mono text-base font-semibold outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-white/5" />
         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">${suffix}</span>
       </div>
@@ -268,7 +270,7 @@ function GrowthChart({ sc, real, inflation, years, infl }) {
   const [hover, setHover] = useState(null);
   const svgRef = useRef(null);
   const W = 760, H = 300, PT = 14, PB = 28;
-  const adj = (p) => (inflation ? realValue2(p.value, infl, p.year) : p.value);
+  const adj = (p) => (inflation ? realValue(p.value, infl, p.year) : p.value);
   const high = sc.high.points.map(adj), mid = sc.mid.points.map(adj), low = sc.low.points.map(adj);
   const dep = sc.mid.points.map((p) => p.deposits);
   const max = Math.max(...high, ...dep, 1) * 1.05;
@@ -324,5 +326,3 @@ function GrowthChart({ sc, real, inflation, years, infl }) {
       </svg>
     </div>`;
 }
-
-const realValue2 = (v, infl, yr) => v / Math.pow(1 + infl / 100, yr);

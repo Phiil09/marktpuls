@@ -46,7 +46,6 @@ export function enrich(raw) {
 
 const ASSETS = SNAPSHOT.assets.filter((a) => a.c?.filter((v) => v > 0).length >= 30).map(enrich);
 const BY_ID = new Map(ASSETS.map((a) => [a.id, a]));
-export const SNAPSHOT_AS_OF = SNAPSHOT.asOf;
 
 export const getAssets = () => ASSETS;
 export const getAsset = (id) => BY_ID.get(id);
@@ -132,7 +131,7 @@ export async function loadCryptoLive(cgId) {
 //  andere Börsenplätze nur im Bezahl-Tarif von Twelve Data.
 // ---------------------------------------------------------------------
 const GLOBAL_KIND = { 'Common Stock': 'stock', 'Depositary Receipt': 'stock', REIT: 'stock', 'Preferred Stock': 'stock', ETF: 'etf', 'Exchange-Traded Note': 'etf' };
-const MIC_RANK = { XNYS: 0, XNAS: 0, ARCX: 0, BATS: 0, XETR: 1, XLON: 2, XAMS: 2, XPAR: 2, XSWX: 2, XMIL: 3 };
+const MIC_RANK = { XNYS: 0, XNAS: 0, ARCX: 0, BATS: 0, XNGS: 0, XNMS: 0, XNCM: 0, XASE: 0, XETR: 1, XLON: 2, XAMS: 2, XPAR: 2, XSWX: 2, XMIL: 3 };
 const globalMeta = new Map();
 const globalSearchCache = new Map();
 const COUNTRY_DE = { 'United States': 'USA', Germany: 'Deutschland', 'United Kingdom': 'Großbritannien', Netherlands: 'Niederlande', France: 'Frankreich', Switzerland: 'Schweiz', Italy: 'Italien', Japan: 'Japan', China: 'China', India: 'Indien', Canada: 'Kanada', Spain: 'Spanien', Denmark: 'Dänemark', Sweden: 'Schweden', Austria: 'Österreich', 'Hong Kong': 'Hongkong', 'South Korea': 'Südkorea', Taiwan: 'Taiwan', Australia: 'Australien', Brazil: 'Brasilien' };
@@ -165,7 +164,7 @@ export async function searchGlobal(query, signal) {
   }
   const out = [...groups.values()].map(({ best, listings }) => {
     const item = { ...best, listings: listings.length };
-    globalMeta.set(item.id, { ...item, alternatives: listings });
+    listings.forEach((l) => globalMeta.set(l.id, { ...l, alternatives: listings }));
     return item;
   });
   out.sort((x, y) => (MIC_RANK[x.mic] ?? 9) - (MIC_RANK[y.mic] ?? 9)); // USA & XETRA zuerst
@@ -195,6 +194,8 @@ const globalCache = new Map();
 /** Lädt 12 Monate Tageskurse für ein Wertpapier aus der weltweiten Suche */
 export async function loadGlobalLive(id) {
   if (globalCache.has(id)) return globalCache.get(id);
+  // Nach Neuladen oder über einen geteilten Link fehlen Name und Typ → erst nachschlagen (geht ohne Key)
+  if (!globalMeta.has(id)) await searchGlobal(getGlobalMeta(id).symbol).catch(() => {});
   const meta = getGlobalMeta(id);
   const key = getTdKey();
   const fail = (code, msg) => Object.assign(new Error(msg ?? code), { code, meta });
@@ -207,10 +208,11 @@ export async function loadGlobalLive(id) {
     if (/api ?key/i.test(d.message)) throw fail('BAD_KEY', 'Der Twelve-Data-Key ist ungültig.');
     throw fail('ERROR', d.message || 'Kursdaten nicht verfügbar');
   }
+  const type = globalMeta.has(id) ? meta.type : GLOBAL_KIND[d.meta?.type] ?? meta.type;
   const series = d.values.map((v) => ({ t: Date.parse(v.datetime.slice(0, 10) + 'T00:00:00Z'), v: +v.close })).reverse().filter((p) => p.v > 0);
   if (series.length < 30) throw fail('ERROR', 'Zu wenig Kurshistorie für eine Analyse (unter 30 Handelstage).');
   const asset = enrich({
-    id, symbol: meta.symbol, name: meta.name, type: meta.type, region: meta.country || meta.exchange || 'Welt', sector: meta.type === 'etf' ? 'ETF' : 'Aktie',
+    id, symbol: meta.symbol, name: meta.name, type, region: meta.country || meta.exchange || 'Welt', sector: type === 'etf' ? 'ETF' : 'Aktie',
     desc: `${meta.name} – ${meta.exchange}${meta.country ? ', ' + meta.country : ''}. Live geladen über Twelve Data.`,
     currency: d.meta?.currency ?? meta.currency ?? 'USD', exchange: meta.exchange, td: meta.symbol, mic: meta.mic,
     series, live: true, global: true,

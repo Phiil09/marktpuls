@@ -43,18 +43,22 @@ export function phi(x) {
 
 export function kindOf(a) {
   const n = `${a.name} ${a.sector ?? ''}`.toLowerCase();
-  if (/\b[2-5]x\b|leverag|ultra(pro|short)?\b|inverse|\bshort (s&p|qqq|dow|dax)|\bbear\b/.test(n)) return 'leveraged';
   if (a.type === 'crypto') return ['bitcoin', 'ethereum'].includes(a.cg ?? a.id) ? 'crypto' : 'altcoin';
   if (a.type === 'stock') return 'stock';
+  // „Ultra Short Bond“ und „Short Duration“ sind ruhige Anleihen-ETFs, keine Short-Wetten
+  const m = n.replace(/\b(ultra[- ]?)?short[- ]?(term|duration|maturity|dated|treasury|bond|income|corporate|government|gilt|muni\w*)/g, 'kurzläufer $2');
+  if (/\b-?[1-5](\.\d+)?x\b|leverag|gehebelt|\bultra(pro|short)?\b|inverse|\bshort\b|shortdax|levdax|\blev\b|\bbear\b/.test(m)) return 'leveraged';
   if (/bitcoin|ethereum|\bether\b|crypto/.test(n)) return 'crypto';
   if (/miner|mining/.test(n)) return 'sector';
   if (/silver|silber/.test(n)) return 'silver';
   if (/\bgold\b/.test(n)) return 'gold';
   if (/\boil\b|öl\b|crude/.test(n)) return 'oil';
-  if (/20\+|long.?term (treasury|bond)|25\+/.test(n)) return 'bondlong';
-  if (/anleihe|bond|treasury|aggregate/.test(n)) return 'bond';
-  if (/sector|semiconductor|technolog|health|energy|financ|dividend|value|growth|small|dow jones|russell|emerging|schwellen/.test(n)) return 'sector';
-  if (/aktien (welt|usa)|world|acwi|s&p 500|total stock|msci usa|developed|stoxx.*600/.test(n)) return 'broad';
+  if (/anleihe|bond|treasury|aggregate|t-bill|\bgilt/.test(n)) {
+    if (/high yield|emerging|convertible|\bem\b/.test(n)) return 'sector'; // schwankt und fällt eher wie Aktien
+    return /(20|25|30)\+|15-30|10-(20|25)|20-30|long.?(term|dated|duration)|extended duration/.test(n) ? 'bondlong' : 'bond';
+  }
+  if (/sector|semiconductor|technolog|health|energy|financ|dividend|value|growth|small|dow jones|russell|emerging|schwellen|staples|discretionary|consumer|industrial|utilit|material|communication|real estate|reit|momentum|quality|volatility|equal weight/.test(n)) return 'sector';
+  if (/aktien (welt|usa)|world|acwi|s&p ?500|total .*stock|msci usa|developed|eafe|stoxx.*600/.test(n)) return 'broad';
   return 'sector';
 }
 

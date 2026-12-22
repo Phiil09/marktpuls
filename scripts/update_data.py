@@ -57,9 +57,9 @@ UNIVERSE = [
     ('NOVO-B.CO', 'stock', 'Novo Nordisk', 'Dänemark', 'Pharma', 'Diabetes- und Abnehm-Medikamente (Ozempic, Wegovy).', 'ozempic wegovy'),
     ('NESN.SW', 'stock', 'Nestlé', 'Schweiz', 'Basiskonsum', 'Weltgrößter Lebensmittelkonzern, defensiv.', 'nestle'),
     # --- ETFs ---
-    ('EUNL.DE', 'etf', 'iShares Core MSCI World', 'Welt', 'Aktien Welt', 'Rund 1.400 Aktien aus 23 Industrieländern – der Klassiker für Sparpläne.', 'msci world iwda sparplan'),
+    ('EUNL.DE', 'etf', 'iShares Core MSCI World', 'Welt', 'Aktien Welt', 'Rund 1.300 Aktien aus 23 Industrieländern – der Klassiker für Sparpläne.', 'msci world iwda sparplan'),
     ('VWCE.DE', 'etf', 'Vanguard FTSE All-World (Acc)', 'Welt', 'Aktien Welt', 'Über 3.000 Aktien inkl. Schwellenländer, thesaurierend.', 'all world ftse'),
-    ('SPY', 'etf', 'SPDR S&P 500 ETF', 'USA', 'Aktien USA', 'Die 500 größten US-Unternehmen – größter ETF der Welt.', 's&p 500 sp500'),
+    ('SPY', 'etf', 'SPDR S&P 500 ETF', 'USA', 'Aktien USA', 'Die 500 größten US-Unternehmen – der älteste US-ETF.', 's&p 500 sp500'),
     ('QQQ', 'etf', 'Invesco QQQ (Nasdaq 100)', 'USA', 'Aktien Tech', 'Die 100 größten Nicht-Finanzwerte der Nasdaq – techlastig.', 'nasdaq tech etf'),
     ('EXS1.DE', 'etf', 'iShares Core DAX', 'Deutschland', 'Aktien Deutschland', 'Bildet die 40 DAX-Unternehmen ab.', 'dax'),
     ('IS3N.DE', 'etf', 'iShares Core MSCI EM IMI', 'Schwellenländer', 'Aktien EM', 'Schwellenländer wie China, Indien, Taiwan, Brasilien.', 'emerging markets schwellenlaender'),
@@ -72,7 +72,7 @@ UNIVERSE = [
     ('GLD', 'etf', 'SPDR Gold Shares', 'Welt', 'Gold', 'Physisch besicherter Gold-ETF.', 'gold etf'),
     # --- Welt-Märkte über US-Börsen (Länder-/Regionen-ETFs, auch ohne Yahoo verfügbar) ---
     ('VT', 'etf', 'Vanguard Total World Stock', 'Welt', 'Aktien Welt', 'Über 9.000 Aktien weltweit inkl. Schwellenländer – US-Pendant zum FTSE All-World.', 'ftse all world all-world vwrl vwce welt global'),
-    ('URTH', 'etf', 'iShares MSCI World (USD)', 'Welt', 'Aktien Welt', 'US-gelistete Variante des MSCI World – rund 1.400 Aktien aus Industrieländern.', 'msci world welt'),
+    ('URTH', 'etf', 'iShares MSCI World (USD)', 'Welt', 'Aktien Welt', 'US-gelistete Variante des MSCI World – rund 1.300 Aktien aus Industrieländern.', 'msci world welt'),
     ('ACWI', 'etf', 'iShares MSCI ACWI', 'Welt', 'Aktien Welt', 'MSCI All Country World: Industrie- und Schwellenländer.', 'msci acwi all country welt'),
     ('VTI', 'etf', 'Vanguard Total Stock Market', 'USA', 'Aktien USA', 'Der gesamte US-Aktienmarkt mit rund 3.600 Werten.', 'usa gesamtmarkt'),
     ('VOO', 'etf', 'Vanguard S&P 500', 'USA', 'Aktien USA', 'S&P 500 mit sehr niedrigen Kosten.', 's&p 500 sp500'),
@@ -116,7 +116,7 @@ UNIVERSE = [
     ('SONY', 'stock', 'Sony (ADR)', 'Japan', 'Unterhaltung', 'PlayStation, Musik, Film und Bildsensoren.', 'playstation japan'),
     ('SHEL', 'stock', 'Shell (ADR)', 'Großbritannien', 'Energie', 'Europas größter Ölkonzern.', 'shell oel'),
     ('HSBC', 'stock', 'HSBC (ADR)', 'Großbritannien', 'Banken', 'Größte europäische Bank mit Asien-Fokus.', 'hsbc bank'),
-    ('UL', 'stock', 'Unilever (ADR)', 'Großbritannien', 'Basiskonsum', 'Dove, Knorr, Ben & Jerry’s – defensiv.', 'unilever'),
+    ('UL', 'stock', 'Unilever (ADR)', 'Großbritannien', 'Basiskonsum', 'Dove, Rexona, Knorr. Die Lebensmittelsparte soll mit McCormick zusammengehen.', 'unilever'),
     ('ARM', 'stock', 'Arm Holdings', 'Großbritannien', 'Halbleiter', 'Chip-Architektur in fast jedem Smartphone.', 'arm chips'),
     ('SPOT', 'stock', 'Spotify', 'Schweden', 'Kommunikation', 'Weltgrößter Musik-Streamingdienst.', 'spotify musik'),
     ('SHOP', 'stock', 'Shopify', 'Kanada', 'Software', 'E-Commerce-Plattform für Händler.', 'shopify'),
@@ -331,7 +331,7 @@ def main():
                'assets': sorted(assets.values(), key=lambda a: order[a['type']])}
     with open(OUT, 'w', encoding='utf-8') as f:
         f.write('// AUTOMATISCH ERZEUGT von scripts/update_data.py – nicht von Hand bearbeiten.\n')
-        f.write('// Quellen: Yahoo Finance (Aktien, ETFs, Rohstoffe), CoinGecko (Krypto).\n')
+        f.write('// Quellen: Yahoo Finance und Twelve Data (Aktien, ETFs, Rohstoffe), CoinGecko (Krypto).\n')
         f.write('export const SNAPSHOT = ')
         json.dump(payload, f, ensure_ascii=False, separators=(',', ':'))
         f.write(';\n')

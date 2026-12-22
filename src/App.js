@@ -56,7 +56,7 @@ export function App() {
     case 'asset':
       content = html`<${AssetPage} key=${route.param} id=${route.param} live=${route.query.has('live')} />`; break;
     default:
-      content = html`<${Home} scores=${scores} onSearch=${() => setSearchOpen(true)} onOpenMarket=${(id) => { location.hash = '#/maerkte/' + id; }} />`;
+      content = html`<${Home} scores=${scores} onSearch=${() => setSearchOpen(true)} />`;
   }
 
   return html`

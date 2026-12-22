@@ -133,7 +133,7 @@ export function computeSignal(asset, st) {
 }
 
 const PRO = {
-  broad: ['Hunderte bis Tausende Firmen: Einzelne Pleiten fallen kaum ins Gewicht.', 'US-Aktien seit 1926: 96 % aller 10-Jahres-Zeiträume endeten im Plus.'],
+  broad: ['Hunderte bis Tausende Firmen: Einzelne Pleiten fallen kaum ins Gewicht.', 'US-Aktien seit 1926: Rund 95 % aller 10-Jahres-Zeiträume endeten im Plus.'],
   bond: ['Schwankt deutlich weniger als Aktien.', 'Regelmäßige Zinsen, gut als ruhiger Gegenpol.'],
   bondlong: ['Regelmäßige Zinsen von einem sicheren Schuldner.'],
   sector: ['Mehr Streuung als eine einzelne Aktie.'],
@@ -141,7 +141,7 @@ const PRO = {
   gold: ['Läuft oft unabhängig von Aktien und kann ein Depot beruhigen.', 'Seit 1900 im Schnitt 1,3 % pro Jahr über der Inflation.'],
   silver: ['Kann in Boomphasen stärker steigen als Gold.'],
   oil: ['Kann bei Energiekrisen steigen, wenn vieles andere fällt.'],
-  crypto: ['Bitcoin ist seit 2010 extrem gestiegen.', 'Kein festes Verhältnis zu Aktien.'],
+  crypto: ['Bitcoin ist seit 2010 extrem gestiegen, Ethereum seit 2015.'],
   altcoin: ['Hohe Gewinne sind möglich.'],
   leveraged: ['Verstärkt Gewinne an einzelnen Tagen.'],
 };
@@ -150,18 +150,18 @@ const CON = {
   bond: ['Die Inflation kann den Gewinn auffressen.', 'Steigende Zinsen drücken den Kurs.'],
   bondlong: ['Reagiert stark auf Zinsen und kann schwanken wie Aktien.'],
   sector: ['Klumpenrisiko: Alles hängt an einem Land, einer Branche oder einem Trend.', 'Themen sind oft schon teuer, wenn es den ETF dazu gibt.'],
-  stock: ['58 % aller US-Aktien brachten über ihre Lebenszeit weniger als sichere Staatspapiere.', 'Ein Totalverlust ist möglich.'],
+  stock: ['58 % der US-Aktien schlugen von 1926 bis 2016 nicht einmal sichere Staatspapiere.', 'Ein Totalverlust ist möglich.'],
   gold: ['Zahlt keine Zinsen und keine Dividende.', 'Unzuverlässiger Inflationsschutz: In 13 von 28 Jahren mit hoher Inflation fiel Gold.'],
   silver: ['Schwankt viel stärker als Gold und hängt an der Industrie.', 'Kein verlässlicher sicherer Hafen.'],
   oil: ['Öl-ETFs verlieren oft Geld beim Wechsel der Terminkontrakte.', 'Kein laufender Ertrag.'],
-  crypto: ['Fiel seit 2013 mehrfach um mehr als 75 %.', 'Rund drei Viertel der App-Nutzer haben mit Bitcoin vermutlich Geld verloren (BIZ, bis 2022).', 'Kein Gewinn und kein Zins, an dem sich ein fairer Preis messen lässt.'],
+  crypto: ['Bitcoin und Ethereum fielen schon mehrfach um mehr als 75 %.', 'Fiel zuletzt oft gleichzeitig mit Aktien und schützt dann nicht.', 'Laut Schätzung der BIZ haben rund drei Viertel der App-Nutzer mit Bitcoin Geld verloren (Daten bis 2022).', 'Kein Gewinn und kein Zins, an dem sich ein fairer Preis messen lässt.'],
   altcoin: ['Viele Coins verschwinden wieder, ein Totalverlust ist realistisch.', 'Noch riskanter als Bitcoin.'],
   leveraged: ['Verliert durch das tägliche Zurücksetzen auch in Seitwärtsphasen.', 'Nur für Profis und wenige Tage gedacht.'],
 };
 const ADVICE = {
   buy: 'Am besten regelmäßig per Sparplan und liegen lassen. Nur Geld nehmen, das du so lange nicht brauchst.',
   hold: 'Wenn überhaupt, dann als kleiner Teil neben einer breiten Basis. Faustregel vieler Ratgeber: höchstens 5–10 % des Depots.',
-  avoid: 'Für diese Haltedauer passt es nicht. Eine längere Zeit oder breitere Streuung verbessert die Chancen.',
+  avoid: 'Für diese Haltedauer passt es nicht. Bei breit gestreuten Anlagen steigen die Chancen mit der Zeit.',
 };
 
 /** Texte zur Einschätzung für eine Haltedauer */
@@ -172,10 +172,12 @@ export function explain(asset, st, sig, years) {
   let why;
   if (s.p == null) why = k.never ? 'Dafür gibt es keine belastbaren Langzeitdaten. Das Risiko ist sehr hoch.' : 'Die Geschichte ist zu kurz für eine seriöse Wahrscheinlichkeit. Deshalb nennt MarktPuls hier keine Zahl.';
   else if (s.verdict === 'buy') why = `Breit gestreut und lange genug: Das Modell sieht ${pc(s.p)} % Chance auf ein Plus.`;
-  else if (years < k.min) why = 'Die Haltedauer ist zu kurz für diese Schwankungen.';
-  else if (s.verdict === 'hold') why = k.core ? `Die Zeit ist knapp: ${pc(s.p)} % Chance auf ein Plus reichen nicht für ein klares Ja.` : `${pc(s.p)} % Chance auf ein Plus, aber zu wenig gestreut für eine Basis.`;
-  else why = `Nur ${pc(s.p)} % Chance auf ein Plus: Die Schwankung ist zu hoch.`;
-  return { why, pros, cons, advice: k.never ? 'Als Geldanlage nicht geeignet. Wenn doch, dann nur mit Geld, das du komplett verlieren kannst.' : ADVICE[s.verdict] };
+  else if (years < k.min) why = 'Die Haltedauer ist zu kurz für diese Schwankungen. Ein Rückgang kurz vor dem Verkauf wäre kaum aufzuholen.';
+  else if (s.verdict === 'hold') why = k.core ? `${pc(s.p)} % Chance auf ein Plus, aber für ein klares Ja ist die Zeit zu knapp.` : `${pc(s.p)} % Chance auf ein Plus, aber zu wenig gestreut für eine Basis.`;
+  else why = `${pc(s.p)} % Chance auf ein Plus: Die Schwankung ist zu hoch.`;
+  const longerWorse = s.p != null && sig.by[15].p <= sig.by[1].p;
+  if (longerWorse) cons.unshift('Längeres Warten hilft hier laut Modell nicht: Die starken Schwankungen zehren die Rendite auf.');
+  return { why, pros, cons, advice: k.never ? 'Als Geldanlage nicht geeignet. Wenn doch, dann nur mit Geld, das du komplett verlieren kannst.' : longerWorse && HORIZONS.every((h) => sig.by[h].verdict === 'avoid') ? 'Laut Modell passt es für keine Haltedauer. Breite Streuung hilft mehr als langes Warten.' : ADVICE[s.verdict] };
 }
 
 export const VERDICTS = {

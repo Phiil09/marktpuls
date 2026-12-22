@@ -17,8 +17,10 @@ Online: https://phiil09.github.io/marktpuls/
 In `scripts/backtest/data/` gehören vier Dateien: `F-F_Research_Data_Factors_daily.csv` und `49_Industry_Portfolios_Daily.csv` aus der [Kenneth French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html) sowie `btc.csv` und `eth.csv` von [Coin Metrics](https://github.com/coinmetrics/data).
 
 ```bash
-python3 scripts/backtest/prepare.py && cd scripts/backtest && /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m run.js > data/result.json
+python3 scripts/backtest/prepare.py && cd scripts/backtest && /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m run.js > ../../src/data/evidence.js
 ```
+
+Der Test des alten Kaufsignals läuft genauso mit `altes-signal.js`.
 
 ### Neu in Version 3: Live-Kurse und Intraday-Charts
 - **Krypto in Echtzeit:** Auf jeder Krypto-Detailseite gibt es den Tab „Live · Intraday“ mit Kerzen in **M1, M5, M15, H1, H4 und D1**.

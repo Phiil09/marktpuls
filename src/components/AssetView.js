@@ -40,7 +40,7 @@ export function AssetPage({ id, live }) {
   }, [id, live, isGlobal ? tdKey : '']);
 
   if (state.error && state.meta) return html`<${GlobalUnavailable} meta=${state.meta} code=${state.code} message=${state.error} />`;
-  if (state.error) return html`<${Empty} icon="AlertTriangle" title="Asset konnte nicht geladen werden" text=${state.error}>
+  if (state.error) return html`<${Empty} icon="AlertTriangle" title="Asset konnte nicht geladen werden" text=${/fetch|load failed|network/i.test(state.error) ? 'Die Datenquelle ist gerade nicht erreichbar, oder diesen Wert gibt es nicht.' : state.error}>
     <a href="#/entdecken" className="mt-4 inline-block rounded-xl bg-indigo-500 px-4 py-2 text-sm font-semibold text-white">Zurück zu allen Assets</a>
   <//>`;
   if (!state.asset) return html`<${Loading} />`;
@@ -66,10 +66,10 @@ function AssetView({ asset: base }) {
       <!-- Kopf -->
       <div className="flex flex-wrap items-start gap-4">
         <${AssetAvatar} asset=${asset} size=${56} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[60%] flex-1 sm:min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">${asset.name}</h1>
-            <${WatchButton} active=${wl.has(asset.id)} onToggle=${() => wl.toggle(asset.id)} />
+            <${WatchButton} active=${wl.has(asset.id)} onToggle=${() => wl.toggle(asset.id, asset)} />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
             <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">${asset.symbol}</span>
@@ -81,13 +81,13 @@ function AssetView({ asset: base }) {
           </div>
           ${asset.desc && html`<p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300">${asset.desc}</p>`}
         </div>
-        <div className="text-right">
+        <div className="w-full sm:w-auto sm:text-right">
           <${LivePrice} value=${st.last} currency=${asset.currency} live=${!!asset.liveTick} />
-          <div className="mt-1 flex items-center justify-end gap-2 text-sm"><${Change} value=${st.change1d} /> <span className="text-slate-500 dark:text-slate-400">${asset.liveTick ? 'heute' : 'Schlusskurs ' + new Date(asset.asOf).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })}</span></div>
+          <div className="mt-1 flex items-center gap-2 text-sm sm:justify-end"><${Change} value=${st.change1d} /> <span className="text-slate-500 dark:text-slate-400">${asset.liveTick ? 'heute' : 'Schlusskurs ' + new Date(asset.asOf).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })}</span></div>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_400px]">
         <div className="min-w-0 space-y-6">
           <div className="glass rounded-2xl p-4 sm:p-6">
             <div className="mb-4 flex items-center gap-1 border-b border-slate-200 dark:border-white/10" role="tablist" aria-label="Chart-Ansicht">
@@ -126,7 +126,7 @@ function AssetView({ asset: base }) {
               ['RSI (14)', st.rsi.toFixed(0), 'beschreibt die letzten 14 Tage, sagt nichts voraus'],
               ['Ø 50 Tage', formatPrice(st.sma50), st.aboveSma50 ? 'Kurs darüber ✓' : 'Kurs darunter'],
               ['Ø 200 Tage', formatPrice(st.sma200), st.aboveSma200 ? 'Kurs darüber ✓' : 'Kurs darunter'],
-              ['Ø 50 zu Ø 200', st.goldenCross ? 'darüber' : 'darunter', 'Unter Ø 200 schwankte der US-Markt stärker (23 % statt 14 %)'],
+              ['Ø 50 zu Ø 200', st.goldenCross ? 'darüber' : 'darunter', 'Unter Ø 200 schwankte der US-Markt seit 1926 stärker (25 % statt 13 %)'],
             ]}>
               <${RangeBar} st=${st} />
             <//>
@@ -278,12 +278,14 @@ function ReturnCalculator({ asset }) {
       return { invested: amount, value: val };
     }
     // Sparplan: monatlich am ersten Handelstag
-    let shares = 0, invested = 0, month = -1;
+    const buys = [];
+    let month = -1;
     for (const p of s) {
-      const m = new Date(p.t).getMonth();
-      if (m !== month) { month = m; shares += amount / p.v; invested += amount; }
+      const m = new Date(p.t).getUTCMonth();
+      if (m !== month) { month = m; buys.push(p.v); }
     }
-    return { invested, value: shares * last };
+    const rates = buys.slice(-12); // 12 Monate = 12 Raten, auch wenn 13 Kalendermonate berührt sind
+    return { invested: amount * rates.length, value: rates.reduce((sum, v) => sum + (amount / v) * last, 0) };
   }, [amount, mode, s, last]);
 
   const gain = result.value - result.invested;
@@ -317,7 +319,7 @@ function ReturnCalculator({ asset }) {
           <div className="text-xs text-slate-500">Eingezahlt ${eur(result.invested)} → heute wert</div>
           <div className="font-mono text-3xl font-bold tabular">${eur(result.value)}</div>
           <div className=${'mt-1 font-mono text-sm font-semibold ' + (gain >= 0 ? 'text-emerald-500' : 'text-rose-500')}>
-            ${gain >= 0 ? '+' : '−'}${eur(Math.abs(gain))} (${pct >= 0 ? '+' : ''}${pct.toFixed(1).replace('.', ',')} %)</div>
+            ${gain >= 0 ? '+' : '−'}${eur(Math.abs(gain))} (${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(1).replace('.', ',')} %)</div>
           <div className="mt-2 text-[11px] text-slate-400">Vergangene Wertentwicklung ist kein Indikator für die Zukunft. Ohne Kosten, Steuern und Wechselkurse.</div>
         </div>
       </div>
@@ -402,7 +404,7 @@ function LivePrice({ value, currency, live }) {
     <div className=${'rounded-lg px-1 font-mono text-3xl font-bold tabular transition-colors duration-500 sm:text-4xl ' +
       (flash === 'up' ? 'bg-emerald-500/15 text-emerald-500' : flash === 'down' ? 'bg-rose-500/15 text-rose-500' : '')}>
       ${formatPrice(value)}<span className="ml-1 text-base text-slate-400">${currency}</span>
-      ${live && html`<span className="ml-2 inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-500 align-middle" title="Live-Kurs (Binance)" />`}
+      ${live && html`<span className="ml-2 inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-500 align-middle" title="Live-Kurs" />`}
     </div>
   `;
 }

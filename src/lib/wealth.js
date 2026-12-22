@@ -5,13 +5,18 @@
 //  Alle Renditen sind ANNAHMEN – keine Prognose.
 // =====================================================================
 
-/** Grobe Langfrist-Annahmen je Anlageklasse (Rendite p. a. vor Kosten) und Schwankungsbreite für Szenarien */
-export const ASSUMPTIONS = {
-  etf: { rate: 6.5, spread: 2.5, label: 'ETF' },
-  stock: { rate: 8, spread: 4, label: 'Aktie' },
-  commodity: { rate: 3.5, spread: 3, label: 'Rohstoff' },
-  crypto: { rate: 12, spread: 10, label: 'Krypto' },
-};
+/** Breite der Szenarien (± Prozentpunkte pro Jahr) je Anlageklasse, frei gewählt */
+const SPREAD = { bond: 1, bondlong: 2, broad: 2.5, gold: 2.5, sector: 3.5, stock: 5, silver: 5, oil: 5 };
+
+/**
+ * Annahme für ein Wertpapier: der mittlere Verlauf des Chancen-Modells (lib/forecast.js) über 10 Jahre,
+ * also dieselbe Zahl wie „Mittel“ auf der Detailseite. rate = null, wenn es keine seriöse Annahme gibt (Krypto, Hebel).
+ */
+export function assumption(asset) {
+  const { kind, by } = asset.signal;
+  const mid = by[10].mid;
+  return mid == null ? { rate: null, spread: 10 } : { rate: (Math.pow(mid, 1 / 10) - 1) * 100, spread: SPREAD[kind] };
+}
 
 export const clampNum = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 /** Zahlenfeld (type=number liefert Punkt als Dezimaltrenner) → Zahl, leer/ungültig = 0 */
@@ -30,8 +35,9 @@ export function portfolioRate(holdings, mode, customRate) {
   let rate = 0, spread = 0, warn = null;
   for (const h of holdings) {
     const w = h.weight / total;
-    const a = ASSUMPTIONS[h.asset.type] ?? ASSUMPTIONS.etf;
-    let r = a.rate;
+    const a = assumption(h.asset);
+    let r = a.rate ?? 0;
+    if (mode === 'typical' && a.rate == null) warn = 'Für Krypto gibt es keine seriöse Annahme. Dieser Teil wird mit 0 % Rendite gerechnet. Unter „Eigene“ kannst du selbst eine Zahl eintragen.';
     if (mode === 'hist') {
       const raw = h.asset.stats.r1y;
       r = clampNum(raw, -30, 60);

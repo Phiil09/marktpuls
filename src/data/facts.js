@@ -7,7 +7,8 @@ export const SOURCES = {
   daytrading: ['Chague, De-Losso, Giovannetti: Day trading for a living?', 'https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3423101'],
   taiwan: ['Barber, Lee, Liu, Odean, Zhang: Learning fast or slow', 'https://aeaweb.org/conference/2019/preliminary/paper/ZKnGb4Zh'],
   bis: ['BIZ Bulletin 69: Crypto shocks and retail losses (2023)', 'https://www.bis.org/publ/bisbull69.htm'],
-  liu: ['Liu, Tsyvinski: Risks and Returns of Cryptocurrency (Review of Financial Studies, 2021)', 'https://www.nber.org/papers/w24877'],
+  biswp: ['BIZ Working Paper 1049: Crypto trading and Bitcoin prices', 'https://www.bis.org/publ/work1049.htm'],
+  imf: ['IWF: Crypto Prices Move More in Sync With Stocks (2022)', 'https://www.imf.org/en/blogs/articles/2022/01/11/crypto-prices-move-more-in-sync-with-stocks-posing-new-risks'],
   golden: ['Erb, Harvey: The Golden Constant', 'https://people.duke.edu/~charvey/Research/Published_Papers/P128_The_golden_constant.pdf'],
   silver: ['State Street: Silver is no substitute for gold', 'https://www.ssga.com/sg/en/institutional/insights/silver-is-no-substitute-for-gold'],
   mop: ['Moskowitz, Ooi, Pedersen: Time series momentum (Journal of Financial Economics, 2012)', 'https://fairmodel.econ.yale.edu/ec439/jpde.pdf'],
@@ -20,19 +21,19 @@ export const SOURCES = {
 
 export const FACTS = {
   stocks: [
-    ['Wenige Aktien machen fast den ganzen Gewinn', 'Nur 4 % der US-Firmen erklären den gesamten Vermögenszuwachs seit 1926. 58 % der Aktien schlugen über ihre Lebenszeit nicht einmal sichere Staatspapiere.', 'bessembinder'],
+    ['Wenige Aktien machen fast den ganzen Gewinn', 'Von 1926 bis 2016 kam der ganze Mehrgewinn der US-Aktien gegenüber sicheren Staatspapieren von nur 4 % der Firmen. 58 % der Aktien schlugen diese Papiere nicht.', 'bessembinder'],
     ['Auch Profis liegen meist daneben', '79 % der aktiven US-Fonds für große Firmen schnitten 2025 schlechter ab als der S&P 500.', 'spiva'],
-    ['Daytrading lohnt sich fast nie', 'In Brasilien verloren 97 % der Anfänger, die mindestens 300 Tage dabeiblieben, Geld.', 'daytrading'],
+    ['Daytrading lohnt sich fast nie', 'In Brasilien verloren 97 % der Anfänger mit Index-Futures, die mindestens 300 Tage dabeiblieben, Geld (Start 2013 bis 2015).', 'daytrading'],
   ],
   crypto: [
-    ['Die meisten App-Nutzer haben verloren', 'In fast allen Ländern machte die Mehrheit der Nutzer von Krypto-Apps zwischen 2015 und 2022 Verlust mit Bitcoin.', 'bis'],
-    ['Krypto folgt eigenen Regeln', 'Die Kurse hängen kaum an den Faktoren, die Aktien bewegen. Aufmerksamkeit und Schwung spielten in der Studie eine große Rolle.', 'liu'],
-    ['Schwankung kostet Anleger Rendite', 'Bei Krypto-ETFs lag die Rendite der Anleger rund 14 Prozentpunkte pro Jahr unter der des Fonds. Viele kauften spät und verkauften früh.', 'gap'],
+    ['Die meisten App-Nutzer haben wohl verloren', 'Laut einer Schätzung der BIZ machte in fast allen Ländern die Mehrheit der Nutzer von Krypto-Apps zwischen 2015 und 2022 Verlust mit Bitcoin.', 'bis'],
+    ['Krypto läuft öfter mit Aktien mit', 'Von 2017 bis 2019 hatten Bitcoin und der S&P 500 fast nichts miteinander zu tun. 2020 und 2021 bewegten sie sich deutlich öfter gemeinsam.', 'imf'],
+    ['Schlechtes Timing kostet Rendite', 'Bei US-Bitcoin-ETFs verdienten die Anleger 2024 und 2025 rund 22 % pro Jahr, fast 14 Prozentpunkte weniger als die ETFs selbst. Viel Geld kam erst nach dem großen Anstieg.', 'gap'],
   ],
   etfs: [
     ['Gold schützt nur unzuverlässig vor Inflation', 'In 28 Jahren mit mehr als 3 % Inflation fiel Gold 13-mal. Seit 1900 stieg es real um 1,3 % pro Jahr.', 'ubs'],
-    ['Teures Gold brachte später wenig', 'War Gold im Vergleich zur Inflation teuer, folgten im Schnitt schwache zehn Jahre.', 'golden'],
-    ['Silber ist kein kleines Gold', 'In 40 Jahren gab es bei Silber 20 Rückgänge von mindestens 10 %, bei Gold nur 6.', 'silver'],
+    ['Teures Gold brachte später wenig', 'Seit 1975 gilt: War Gold im Vergleich zur Inflation teuer, waren die zehn Jahre danach im Schnitt schwach.', 'golden'],
+    ['Silber ist kein kleines Gold', 'Von 1986 bis 2026 fiel Silber in den Quartalsdaten 20-mal um mindestens 10 %, Gold nur 6-mal. Die Zahlen stammen von einem Anbieter von Gold-ETFs.', 'silver'],
     ['Sofort anlegen schlug meistens Warten', 'Alles auf einmal anzulegen war in rund zwei Dritteln der Fälle besser, als es über Monate zu verteilen.', 'vanguard'],
   ],
 };

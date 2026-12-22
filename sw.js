@@ -1,6 +1,6 @@
 // Service Worker: Network-first, Fallback auf Cache → App startet auch offline (mit den zuletzt geladenen Kursen).
-const CACHE = 'marktpuls-v7';
-const NEVER_CACHE = ['api.coingecko.com', 'api.alternative.me'];
+const CACHE = 'marktpuls-v8';
+const NEVER_CACHE = ['api.coingecko.com', 'api.alternative.me', 'api.binance.com', 'api.exchange.coinbase.com', 'api.twelvedata.com'];
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
@@ -17,7 +17,8 @@ self.addEventListener('fetch', (e) => {
   if (NEVER_CACHE.includes(url.hostname)) return;
 
   e.respondWith(
-    fetch(request)
+    // Eigene Dateien immer beim Server prüfen: Sonst mischt der Browser nach einem Update alte und neue Module.
+    fetch(url.origin === location.origin ? new Request(request.url, { cache: 'no-cache' }) : request)
       .then((res) => {
         if (res && (res.ok || res.type === 'opaque')) {
           const copy = res.clone();

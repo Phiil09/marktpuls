@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MarktPuls – Aktien, ETFs & Krypto analysieren</title>
-  <meta name="description" content="Markt-Sentiment-Barometer für Aktien, Krypto, ETFs & Rohstoffe – mit Market-Mover-News und Was-wäre-wenn-Simulator." />
+  <meta name="description" content="Kaufen, ja oder nein? Chancen und Risiken von Aktien, ETFs, Krypto und Rohstoffen, mit offen gelegtem Test." />
   <meta name="theme-color" content="#05070d" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -36,6 +36,22 @@
   </script>
 
   <!-- React, htm & lucide-react als ES-Module (Import-Map) -->
+  <script>
+    // Nach einem Update kann der Browser alte und neue Dateien mischen, dann bleibt die Seite leer.
+    // In dem Fall einmal alles frisch laden (höchstens einmal pro Minute). Spätere Abstürze fängt ErrorBoundary.js ab.
+    window.addEventListener('error', function () {
+      setTimeout(function () {
+        var root = document.getElementById('root');
+        if (root && root.children.length && !root.querySelector('.boot-dot')) return; // App läuft
+        try {
+          if (Date.now() - (+sessionStorage.getItem('marktpuls-repair') || 0) < 60000) return;
+          sessionStorage.setItem('marktpuls-repair', Date.now());
+        } catch (e) { return; }
+        var own = performance.getEntriesByType('resource').map(function (r) { return r.name; }).filter(function (u) { return u.indexOf(location.origin) === 0; });
+        Promise.allSettled(own.map(function (u) { return fetch(u, { cache: 'reload' }); })).then(function () { location.reload(); });
+      }, 500);
+    });
+  </script>
   <script type="importmap">
     {
       "imports": {

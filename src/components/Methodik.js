@@ -63,7 +63,7 @@ export function Methodik() {
         <${H2}>Warum wir das alte Kaufsignal abgeschafft haben<//>
         <${P}>Bis Dezember 2026 beruhte die Antwort auf Trend, Schwung und RSI. Im Test an 49 Branchen und dem US-Markt war das wertlos. Seit 2000 liefen Werte mit „Nein“ danach sogar besser.<//>
         <${Table} head=${['Altes Signal', 'Rendite in den 12 Monaten danach']} rows=${[['Ja', '+8,3 %'], ['Abwarten', '+10,2 %'], ['Nein', '+15,4 %']]} />
-        <${P}>Durchschnitt seit 2000, abzüglich des sicheren Zinses. Das passt zur Forschung: Viele Handelsregeln verlieren ihren Vorteil, wenn man sie sauber prüft oder sobald sie bekannt sind.<//>
+        <${P}>Durchschnitt seit 2000, abzüglich des sicheren Zinses. Das passt zur Forschung: Viele Handelsregeln bringen deutlich weniger, wenn man sie an neuen Daten prüft oder sobald sie bekannt sind.<//>
       </section>
 
       <section>
@@ -99,7 +99,7 @@ export function Methodik() {
         <ul className="mt-3 max-w-3xl space-y-2 text-sm">
           ${Object.values(SOURCES).map(([t, u]) => html`<li key=${u}><a href=${u} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline dark:text-indigo-400">${t}</a></li>`)}
         </ul>
-        <${P}>Der Test lässt sich nachrechnen. Der Code liegt auf <a className="text-indigo-600 hover:underline dark:text-indigo-400" href="https://github.com/Phiil09/marktpuls/tree/main/scripts/backtest" target="_blank" rel="noopener noreferrer">GitHub</a>.<//>
+        <${P}>Beide Tests, vom neuen Modell und vom alten Signal, lassen sich nachrechnen. Der Code liegt auf <a className="text-indigo-600 hover:underline dark:text-indigo-400" href="https://github.com/Phiil09/marktpuls/tree/main/scripts/backtest" target="_blank" rel="noopener noreferrer">GitHub</a>.<//>
       </section>
     </article>`;
 }

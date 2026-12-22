@@ -48,7 +48,7 @@ export function SettingsDialog({ open, onClose }) {
             <label htmlFor="td-key" className="font-semibold">Twelve-Data-API-Key <span className="font-normal text-slate-400">(optional, für Aktien & ETFs live)</span></label>
             <p className="mt-1 text-slate-500 dark:text-slate-400">
               Kostenlos auf <a className="text-indigo-500 underline" href="https://twelvedata.com/pricing" target="_blank" rel="noopener noreferrer">twelvedata.com</a>:
-              800 Abrufe pro Tag, US-Aktien & ETFs mit 1-Minuten-Kerzen. Der Key wird nur in diesem Browser gespeichert und nirgendwo sonst hin geschickt.
+              800 Abrufe pro Tag, US-Aktien & ETFs mit 1-Minuten-Kerzen. Der Key wird nur in diesem Browser gespeichert und nur an Twelve Data geschickt, um Kurse abzurufen.
             </p>
             <div className="mt-2 flex gap-2">
               <input id="td-key" type="password" value=${key} onChange=${(e) => setKey(e.target.value)} placeholder="z. B. 1a2b3c…" autoComplete="off"

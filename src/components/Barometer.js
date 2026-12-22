@@ -13,7 +13,7 @@ export function Barometer({ market, score }) {
   const toneKey = scoreTone(score);
   const tone = TONES[toneKey];
   const prev = market.history[market.history.length - 2]?.score ?? score;
-  const weekAgo = market.history[market.history.length - 8]?.score ?? score;
+  const weekAgo = market.history.findLast((h) => Date.parse(h.date) <= market.asOf - 7 * 86400000)?.score ?? score;
   const change1d = score - prev;
   const change7d = score - weekAgo;
 
